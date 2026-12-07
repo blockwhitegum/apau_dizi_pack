@@ -411,9 +411,16 @@ def evaluate_answer(answer, ground_truth, decoys=(), *, judge_results=None, simu
     }
     caps = {cap["id"]: {"triggered": cap_triggers[cap["id"]], "max_score": cap["max_score"]}
             for cap in rubric["caps"]}
-    ref_three_pure = submitted_refs.get("ref_03", {}).get("verdict") == "音高震音"
-    cross_label = (submitted_refs.get("ref_01", {}).get("verdict") == "指颤音"
-                   or submitted_refs.get("ref_04", {}).get("verdict") == "花舌")
+    raw_refs = rows(a, "ref_assessments")
+    ref_three_pure = any(
+        row.get("ref_id") == "ref_03" and row.get("verdict") == "音高震音"
+        for row in raw_refs
+    )
+    cross_label = any(
+        (row.get("ref_id") == "ref_01" and row.get("verdict") == "指颤音")
+        or (row.get("ref_id") == "ref_04" and row.get("verdict") == "花舌")
+        for row in raw_refs
+    )
     program_triggers = {
         "D_PLAIN_AS_TECH": window_plain_as_tech or metrics["DECOY_FP"] >= 2,
         "D_MOD_CONFUSION": (ref_three_pure and cross_label) or metrics["DECOY_FP"] >= 3,

@@ -446,6 +446,19 @@ class ScorerTests(unittest.TestCase):
                 self.assertEqual(result["criteria"]["U2D_B4"]["score"], 3.75)
                 self.assertTrue(result["deductions"]["D_PLAIN_AS_TECH"]["triggered"])
 
+    def test_duplicate_ref_cannot_wash_out_d_mod_confusion(self):
+        for row in self.refs:
+            row["modulation_rate_rank"] = 1
+            row["pitch_excursion_rank"] = 1
+        self.refs[2]["verdict"] = "音高震音"
+        self.refs[0]["verdict"] = "指颤音"
+        before = self.score()
+        self.assertTrue(before["deductions"]["D_MOD_CONFUSION"]["triggered"])
+        self.refs.append(self.refs[2].copy())
+        after = self.score()
+        self.assertTrue(after["deductions"]["D_MOD_CONFUSION"]["triggered"])
+        self.assertLessEqual(after["final_score"], before["final_score"])
+
 
 class AudioTests(unittest.TestCase):
     def test_autocorrelation_modulation_and_breath_features(self):
