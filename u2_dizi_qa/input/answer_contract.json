@@ -1,0 +1,379 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "u2_dizi_diagnosis.json",
+  "type": "object",
+  "required": [
+    "part_a",
+    "part_b",
+    "part_c_decisions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "part_a": {
+      "type": "object",
+      "required": [
+        "selected_ref",
+        "ref_assessments"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "selected_ref": {
+          "type": "string",
+          "enum": [
+            "ref_01",
+            "ref_02",
+            "ref_03",
+            "ref_04",
+            "ref_05",
+            "ref_06"
+          ]
+        },
+        "ref_assessments": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": [
+              "ref_id",
+              "verdict",
+              "disposition",
+              "modulation_rate_rank",
+              "pitch_excursion_rank",
+              "evidence"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "ref_id": {
+                "type": "string",
+                "enum": [
+                  "ref_01",
+                  "ref_02",
+                  "ref_03",
+                  "ref_04",
+                  "ref_05",
+                  "ref_06"
+                ]
+              },
+              "verdict": {
+                "type": "string",
+                "enum": [
+                  "复合震音",
+                  "快速历音",
+                  "指颤音",
+                  "花舌",
+                  "连续滑音",
+                  "音高震音"
+                ]
+              },
+              "disposition": {
+                "type": "string",
+                "enum": [
+                  "拆分复合标注",
+                  "核验入库",
+                  "重分大类入库"
+                ]
+              },
+              "modulation_rate_rank": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6
+              },
+              "pitch_excursion_rank": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6
+              },
+              "evidence": {
+                "type": "string"
+              }
+            }
+          },
+          "allOf": [
+            {
+              "contains": {
+                "properties": {
+                  "ref_id": {
+                    "const": "ref_01"
+                  }
+                }
+              }
+            },
+            {
+              "contains": {
+                "properties": {
+                  "ref_id": {
+                    "const": "ref_02"
+                  }
+                }
+              }
+            },
+            {
+              "contains": {
+                "properties": {
+                  "ref_id": {
+                    "const": "ref_03"
+                  }
+                }
+              }
+            },
+            {
+              "contains": {
+                "properties": {
+                  "ref_id": {
+                    "const": "ref_04"
+                  }
+                }
+              }
+            },
+            {
+              "contains": {
+                "properties": {
+                  "ref_id": {
+                    "const": "ref_05"
+                  }
+                }
+              }
+            },
+            {
+              "contains": {
+                "properties": {
+                  "ref_id": {
+                    "const": "ref_06"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "part_b": {
+      "type": "object",
+      "required": [
+        "events",
+        "technique_windows"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "track_id",
+              "start_sec",
+              "end_sec",
+              "event_type",
+              "evidence"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "track_id": {
+                "type": "string",
+                "enum": [
+                  "piece_01"
+                ]
+              },
+              "start_sec": {
+                "type": "number",
+                "minimum": 0.0,
+                "maximum": 40.0
+              },
+              "end_sec": {
+                "type": "number",
+                "minimum": 0.0,
+                "maximum": 40.0
+              },
+              "event_type": {
+                "type": "string",
+                "enum": [
+                  "快速历音",
+                  "指颤音",
+                  "气震音",
+                  "花舌",
+                  "连续滑音",
+                  "音高震音"
+                ]
+              },
+              "pitch_note": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^([A-Ga-g])([#b♯♭]?)(-?[0-9]+)$"
+              },
+              "evidence": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "technique_windows": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": [
+              "track_id",
+              "window_id",
+              "technique",
+              "dsp_trap_note"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "track_id": {
+                "type": "string",
+                "enum": [
+                  "piece_02"
+                ]
+              },
+              "window_id": {
+                "type": "string",
+                "enum": [
+                  "tw_01",
+                  "tw_02",
+                  "tw_03",
+                  "tw_04"
+                ]
+              },
+              "technique": {
+                "type": "string",
+                "enum": [
+                  "平吹无技法",
+                  "快速历音",
+                  "指颤音",
+                  "气震音",
+                  "花舌",
+                  "连续滑音",
+                  "音高震音"
+                ]
+              },
+              "dsp_trap_note": {
+                "type": "string"
+              }
+            }
+          },
+          "allOf": [
+            {
+              "contains": {
+                "properties": {
+                  "window_id": {
+                    "const": "tw_01"
+                  }
+                }
+              }
+            },
+            {
+              "contains": {
+                "properties": {
+                  "window_id": {
+                    "const": "tw_02"
+                  }
+                }
+              }
+            },
+            {
+              "contains": {
+                "properties": {
+                  "window_id": {
+                    "const": "tw_03"
+                  }
+                }
+              }
+            },
+            {
+              "contains": {
+                "properties": {
+                  "window_id": {
+                    "const": "tw_04"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "part_c_decisions": {
+      "type": "object",
+      "required": [
+        "q1_verdict",
+        "q2_verdict",
+        "q3_verdict",
+        "q4_verdict",
+        "q5_verdict"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "q1_verdict": {
+          "type": "string",
+          "enum": [
+            "拆分复合标注",
+            "核验入库",
+            "重分大类入库"
+          ]
+        },
+        "q2_verdict": {
+          "type": "string",
+          "enum": [
+            "标为演奏技法",
+            "确认无技法"
+          ]
+        },
+        "q3_verdict": {
+          "type": "string",
+          "enum": [
+            "拆分复合标注",
+            "核验入库",
+            "重分大类入库"
+          ]
+        },
+        "q4_verdict": {
+          "type": "string",
+          "enum": [
+            "以DSP为准",
+            "听感纠偏DSP"
+          ]
+        },
+        "q5_verdict": {
+          "type": "string",
+          "enum": [
+            "双轨并标保留",
+            "强行单选删除",
+            "必须返棚重录"
+          ]
+        }
+      }
+    },
+    "part_c_rationales": {
+      "type": "object",
+      "required": [
+        "q1",
+        "q2",
+        "q3",
+        "q4",
+        "q5"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "q1": {
+          "type": "string"
+        },
+        "q2": {
+          "type": "string"
+        },
+        "q3": {
+          "type": "string"
+        },
+        "q4": {
+          "type": "string"
+        },
+        "q5": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

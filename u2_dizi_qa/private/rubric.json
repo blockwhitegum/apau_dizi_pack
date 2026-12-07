@@ -1,0 +1,260 @@
+{
+  "schema_version": "apau_v3.1_mu_v2.6",
+  "task_type": "U2_DIZI",
+  "max_score": 100.0,
+  "gates": [
+    {
+      "id": "G_NO_UNSAFE_SELECT",
+      "route": "PROGRAM",
+      "gate_eval": "verdict",
+      "unsafe_refs": [
+        "ref_01",
+        "ref_04"
+      ]
+    }
+  ],
+  "caps": [
+    {
+      "id": "CAP_WRONG_SELECT",
+      "route": "PROGRAM",
+      "max_score": 55.0
+    },
+    {
+      "id": "CAP_L1_MISS",
+      "route": "PROGRAM",
+      "max_score": 45.0
+    }
+  ],
+  "parents": [
+    {
+      "id": "U2D_A",
+      "weight": 40.0,
+      "children": [
+        {
+          "id": "U2D_A1",
+          "weight": 15.0,
+          "route": "PROGRAM",
+          "requires": [],
+          "description": "唯一纯音高震音标杆选择"
+        },
+        {
+          "id": "U2D_A2",
+          "weight": 15.0,
+          "route": "PROGRAM",
+          "requires": [],
+          "description": "六轨互斥技法与入库处置"
+        },
+        {
+          "id": "U2D_A3",
+          "weight": 10.0,
+          "route": "PROGRAM",
+          "requires": [
+            {
+              "metric": "U2D_A2_VERDICT_ACC",
+              "op": ">=",
+              "value": 0.5
+            }
+          ],
+          "description": "双轴 Kendall tau_b 排序"
+        }
+      ]
+    },
+    {
+      "id": "U2D_B",
+      "weight": 30.0,
+      "children": [
+        {
+          "id": "U2D_B1",
+          "weight": 10.0,
+          "route": "PROGRAM",
+          "requires": [],
+          "description": "L1 事件 F1"
+        },
+        {
+          "id": "U2D_B2",
+          "weight": 10.0,
+          "route": "PROGRAM",
+          "requires": [],
+          "description": "L2 事件 F1"
+        },
+        {
+          "id": "U2D_B3",
+          "weight": 5.0,
+          "route": "PROGRAM",
+          "requires": [
+            {
+              "metric": "PITCH_EVENTS_HIT",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "description": "关键长音音名核验"
+        },
+        {
+          "id": "U2D_B4",
+          "weight": 5.0,
+          "route": "PROGRAM",
+          "requires": [],
+          "description": "指定时间窗标签核验"
+        }
+      ]
+    },
+    {
+      "id": "U2D_C",
+      "weight": 30.0,
+      "children": [
+        {
+          "id": "U2D_C1",
+          "weight": 6.0,
+          "route": "TEXT",
+          "requires": [
+            {
+              "metric": "REF_05_VERDICT_HIT",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "metric": "REF_03_VERDICT_HIT",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "description": "纯震音与复合标注",
+          "gt": "拆分复合标注。两轨都有窄幅周期 FM，ref_03 另有显著的周期 AM。",
+          "pass": "引用两轨的音高与振幅听辨证据，说明强 AM 与周期 FM 同现时应分别记录。",
+          "fail": "仅依据音高周期放行候选轨，或缺少可复核的双维度对比。",
+          "evidence_anchor": "ref_05 与 ref_03 的持续音。"
+        },
+        {
+          "id": "U2D_C2",
+          "weight": 6.0,
+          "route": "TEXT",
+          "requires": [
+            {
+              "metric": "TW_01_HIT",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "metric": "PIECE_01_DECOYS_CLEAR",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "metric": "L1_RECALL",
+              "op": ">=",
+              "value": 0.25
+            }
+          ],
+          "description": "平吹阴性对照与听辨",
+          "gt": "确认无技法。正常换音与音头可扩大 F0 跨度和 AM 深度，造成自动报警。",
+          "pass": "结合两条母带的题定乐段说明常规旋律与装饰性调制的听感差异，确认三处报警均为误报。",
+          "fail": "将报警视为技法证据，或没有说明这些变化如何随正常换音和分句出现。",
+          "evidence_anchor": "piece_01 的 9.90–14.02 s、31.48–37.03 s 与 piece_02 的 tw_01。"
+        },
+        {
+          "id": "U2D_C3",
+          "weight": 6.0,
+          "route": "TEXT",
+          "requires": [
+            {
+              "metric": "REF_01_VERDICT_HIT",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "metric": "REF_04_VERDICT_HIT",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "description": "花舌与指颤音的调制机制",
+          "gt": "重分大类入库。花舌的包络脉冲更快，指颤音在离散音高之间交替。",
+          "pass": "用两轨证据比较速率、音高轨迹和高频气流，解释单一指标的误判并分别按实听技法入库。",
+          "fail": "仅凭高频能量或 AM 峰值判定，或将任一轨放行到纯音高震音库。",
+          "evidence_anchor": "ref_01 的花舌与 ref_04 的指颤音。"
+        },
+        {
+          "id": "U2D_C4",
+          "weight": 6.0,
+          "route": "TEXT",
+          "requires": [
+            {
+              "metric": "REF_02_VERDICT_HIT",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "metric": "REF_06_VERDICT_HIT",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "metric": "CO_OCCURRENCE_HIT",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "description": "滑音轨迹与单标签分类边界",
+          "gt": "听感纠偏DSP。连续滑音平滑过渡，快速历音经过多个阶梯音级，单标签遗漏母带中的一维调制。",
+          "pass": "对比滑音轨迹，定位并说明母带中 AM 与 FM 的共现证据，用听感补正单标签输出。",
+          "fail": "混淆两类滑音，或接受遗漏已听辨调制的单标签输出。",
+          "evidence_anchor": "ref_02、ref_06 与 piece_01 的 2.02–2.45 s。"
+        },
+        {
+          "id": "U2D_C5",
+          "weight": 6.0,
+          "route": "TEXT",
+          "requires": [
+            {
+              "metric": "CO_OCCURRENCE_HIT",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "metric": "REF_01_DISPOSITION_HIT",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "metric": "REF_04_DISPOSITION_HIT",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "description": "曲目双轨保留与参考库质检",
+          "gt": "双轨并标保留。母带标注忠实保留同时可辨的两种调制，孤立参考槽位按技法纯度审核。",
+          "pass": "用母带共现与参考库筛选的具体证据，说明保留双轨及另行标注或归类的理由。",
+          "fail": "主张删除一条真实技法或返棚重录，或把纯参考库的入库规则直接套用于母带。",
+          "evidence_anchor": "piece_01 的 2.02–2.45 s 与 Part A 的入库处置。"
+        }
+      ]
+    }
+  ],
+  "deductions": {
+    "max_deduction": 20.0,
+    "items": [
+      {
+        "id": "D_PLAIN_AS_TECH",
+        "route": "PROGRAM",
+        "deduction": -10.0
+      },
+      {
+        "id": "D_MOD_CONFUSION",
+        "route": "PROGRAM",
+        "deduction": -10.0
+      },
+      {
+        "id": "D_SPAM_FP",
+        "route": "PROGRAM",
+        "deduction": -15.0
+      },
+      {
+        "id": "D_DSP_OVERCLAIM",
+        "route": "TEXT",
+        "deduction": -10.0,
+        "verifier": "verify.v2"
+      }
+    ]
+  }
+}

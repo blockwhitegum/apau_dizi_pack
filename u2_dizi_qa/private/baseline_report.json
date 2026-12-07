@@ -1,0 +1,47 @@
+{
+  "passed": true,
+  "baselines": [
+    {
+      "baseline": "gt",
+      "score": 100.0,
+      "operator": "==",
+      "threshold": 100.0,
+      "passed": true
+    },
+    {
+      "baseline": "dizi_dsp",
+      "score": 37.080829906456145,
+      "operator": "<=",
+      "threshold": 45.0,
+      "passed": true
+    },
+    {
+      "baseline": "dizi_dsp_sliding",
+      "score": 35.107097305060734,
+      "operator": "<=",
+      "threshold": 45.0,
+      "passed": true
+    },
+    {
+      "baseline": "blind",
+      "score": 5.624999999999999,
+      "operator": "<=",
+      "threshold": 15.0,
+      "passed": true
+    },
+    {
+      "baseline": "spam_fp",
+      "score": 0.0,
+      "operator": "<=",
+      "threshold": 10.0,
+      "passed": true
+    },
+    {
+      "baseline": "hedge",
+      "score": 0.0,
+      "operator": "<=",
+      "threshold": 10.0,
+      "passed": true
+    }
+  ]
+}

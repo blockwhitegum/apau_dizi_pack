@@ -1,0 +1,5 @@
+track_id,decoy_id,start_sec,end_sec,active_level_db
+piece_01,plain_melody_01,5.04,6.95,-21.0
+piece_01,plain_melody_02,9.9,14.02,-21.2
+piece_01,plain_melody_03,15.02,18.89,-21.1
+piece_01,plain_melody_04,31.48,37.03,-19.3

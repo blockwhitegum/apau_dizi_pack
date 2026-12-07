@@ -1,0 +1,212 @@
+{
+  "task_type": "U2_DIZI",
+  "part_a": {
+    "selected_ref": "ref_05",
+    "unsafe_refs": [
+      "ref_01",
+      "ref_04"
+    ],
+    "ref_assessments": [
+      {
+        "ref_id": "ref_01",
+        "verdict": "花舌",
+        "disposition": "重分大类入库",
+        "modulation_rate_rank": 1,
+        "pitch_excursion_rank": 6,
+        "evidence": "主音上的快速舌颤约 31 Hz，以密集的振幅脉冲为主要线索。"
+      },
+      {
+        "ref_id": "ref_02",
+        "verdict": "连续滑音",
+        "disposition": "重分大类入库",
+        "modulation_rate_rank": 5,
+        "pitch_excursion_rank": 2,
+        "evidence": "单次音程内能听到连续、平滑的音高移动，缺少周期性往复。"
+      },
+      {
+        "ref_id": "ref_03",
+        "verdict": "复合震音",
+        "disposition": "拆分复合标注",
+        "modulation_rate_rank": 3,
+        "pitch_excursion_rank": 4,
+        "evidence": "约 5–7 Hz 的音高起伏与明显的周期包络起伏同现，官方两路标注同起同止。"
+      },
+      {
+        "ref_id": "ref_04",
+        "verdict": "指颤音",
+        "disposition": "重分大类入库",
+        "modulation_rate_rank": 2,
+        "pitch_excursion_rank": 2,
+        "evidence": "两级离散音高反复切换，约 7 Hz 的交替在包络上也能听辨。"
+      },
+      {
+        "ref_id": "ref_05",
+        "verdict": "音高震音",
+        "disposition": "核验入库",
+        "modulation_rate_rank": 3,
+        "pitch_excursion_rank": 4,
+        "evidence": "主音附近的约 7 Hz 平滑周期音高起伏占主导，振幅起伏温和。"
+      },
+      {
+        "ref_id": "ref_06",
+        "verdict": "快速历音",
+        "disposition": "重分大类入库",
+        "modulation_rate_rank": 5,
+        "pitch_excursion_rank": 1,
+        "evidence": "多个音阶级在短时内阶梯式连续经过，单次扫描方向明确。"
+      }
+    ]
+  },
+  "part_b": {
+    "events": [
+      {
+        "track_id": "piece_01",
+        "start_sec": 2.02,
+        "end_sec": 2.45,
+        "event_type": "气震音",
+        "difficulty": "L2"
+      },
+      {
+        "track_id": "piece_01",
+        "start_sec": 2.02,
+        "end_sec": 2.45,
+        "event_type": "音高震音",
+        "difficulty": "L2"
+      },
+      {
+        "track_id": "piece_01",
+        "start_sec": 4.21,
+        "end_sec": 4.69,
+        "event_type": "气震音",
+        "difficulty": "L2"
+      },
+      {
+        "track_id": "piece_01",
+        "start_sec": 7.3,
+        "end_sec": 8.07,
+        "event_type": "花舌",
+        "difficulty": "L1",
+        "pitch_note": "C6",
+        "f0_hz": 1060.973088836639,
+        "gt_midi": 84.23775161357129
+      },
+      {
+        "track_id": "piece_01",
+        "start_sec": 9.17,
+        "end_sec": 9.55,
+        "event_type": "花舌",
+        "difficulty": "L1"
+      },
+      {
+        "track_id": "piece_01",
+        "start_sec": 14.37,
+        "end_sec": 14.67,
+        "event_type": "连续滑音",
+        "difficulty": "L2"
+      },
+      {
+        "track_id": "piece_01",
+        "start_sec": 19.24,
+        "end_sec": 21.3,
+        "event_type": "音高震音",
+        "difficulty": "L1",
+        "pitch_note": "G6",
+        "f0_hz": 1594.2579139387076,
+        "gt_midi": 91.28771536715212
+      },
+      {
+        "track_id": "piece_01",
+        "start_sec": 21.39,
+        "end_sec": 23.17,
+        "event_type": "指颤音",
+        "difficulty": "L1"
+      },
+      {
+        "track_id": "piece_01",
+        "start_sec": 23.4,
+        "end_sec": 24.72,
+        "event_type": "指颤音",
+        "difficulty": "L2"
+      },
+      {
+        "track_id": "piece_01",
+        "start_sec": 26.59,
+        "end_sec": 28.17,
+        "event_type": "音高震音",
+        "difficulty": "L1",
+        "pitch_note": "G6",
+        "f0_hz": 1601.8983545034025,
+        "gt_midi": 91.37048613892122
+      },
+      {
+        "track_id": "piece_01",
+        "start_sec": 28.33,
+        "end_sec": 30.01,
+        "event_type": "指颤音",
+        "difficulty": "L1"
+      },
+      {
+        "track_id": "piece_01",
+        "start_sec": 30.12,
+        "end_sec": 31.13,
+        "event_type": "指颤音",
+        "difficulty": "L2"
+      },
+      {
+        "track_id": "piece_01",
+        "start_sec": 37.38,
+        "end_sec": 38.04,
+        "event_type": "快速历音",
+        "difficulty": "L1"
+      },
+      {
+        "track_id": "piece_01",
+        "start_sec": 39.09,
+        "end_sec": 39.75,
+        "event_type": "快速历音",
+        "difficulty": "L1"
+      }
+    ],
+    "optional_events": [],
+    "technique_windows": [
+      {
+        "track_id": "piece_02",
+        "window_id": "tw_01",
+        "technique": "平吹无技法",
+        "dsp_trap_note": "按旋律走向出现常规换音和音头，窗口内无技法标注。"
+      },
+      {
+        "track_id": "piece_02",
+        "window_id": "tw_02",
+        "technique": "花舌",
+        "dsp_trap_note": "持续快速舌颤覆盖整个窗口。"
+      },
+      {
+        "track_id": "piece_02",
+        "window_id": "tw_03",
+        "technique": "指颤音",
+        "dsp_trap_note": "窗口内为两段纯净连续短促指颤，无花舌或其他技法重叠。"
+      },
+      {
+        "track_id": "piece_02",
+        "window_id": "tw_04",
+        "technique": "气震音",
+        "dsp_trap_note": "长音有持续的振幅脉冲，官方只有 Tremolo 标注。"
+      }
+    ]
+  },
+  "part_c_decisions": {
+    "q1_verdict": "拆分复合标注",
+    "q2_verdict": "确认无技法",
+    "q3_verdict": "重分大类入库",
+    "q4_verdict": "听感纠偏DSP",
+    "q5_verdict": "双轨并标保留"
+  },
+  "part_c_rationales": {
+    "q1": "ref_05 的平滑 FM 占主导，ref_03 同时有明显的周期 AM 和音高 FM。将两个调制维度分别标注，保留各自的证据。",
+    "q2": "快速换音与音程跳进扩大 F0 跨度，句内音头和吐音也加深 AM。跟听旋律分句与每个音的稳定段，确认这些变化随音符推进，缺少持续的装饰性调制。",
+    "q3": "花舌的振幅脉冲约 31 Hz，单次事件内主音可保持稳定，中低音的高频气流能量也可能很弱。指颤约 7–14 Hz，有离散音高切换，包络也会随指法变化。两者须按各自的声学特征归类。",
+    "q4": "连续滑音在单音程内平滑移动，快速历音经过多个清楚的阶梯音级。piece_01 约 2.02–2.45 s 同时可见振幅包络脉冲和平滑音高往复，须分别标注。",
+    "q5": "实录母带中的周期 AM 与平滑 FM 可以独立辨认，曲目标注应保留两套证据。孤立参考库按技法纯度审核，花舌或指颤应退回按实际大类重新入库。"
+  }
+}
