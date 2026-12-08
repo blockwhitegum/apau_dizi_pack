@@ -1,64 +1,108 @@
-"""Locked source and annotation tables. This module is used during building."""
+"""Locked v2.1 studio sources and private annotation tables."""
 
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-from .schemas import EVENT_TRACK, WINDOW_TRACK
+CBF, CTIS, ERHU = "CBFdataset", "CCMusic/CTIS", "ErhuPT"
+STAGING = {CBF: "staging_cbf", CTIS: "staging_ctis", ERHU: "staging_erhupt"}
+P1 = "Player1/Piece/1C_Piece_Mo.wav"
+P9 = "Player9/Piece/9C_Piece_Mo.wav"
+VIBRATO = "Player1/Iso/1C_Iso_Vibrato.wav"
+PORTAMENTO = "Player1/Iso/1C_Iso_Portamento.wav"
+TRILL = "Player1/Iso/1C_Iso_Trill.wav"
 
 ANNOTATION_LABELS = {
-    "Acciacatura": None,
-    "FT": "花舌",
-    "Glissando": "快速历音",
-    "Portamento": "连续滑音",
-    "Tremolo": "气震音",
-    "Trill": "指颤音",
-    "Vibrato": "音高震音",
+    "Acciacatura": None, "FT": "花舌", "Glissando": "快速历音",
+    "Portamento": "连续滑音", "Tremolo": "气震音", "Trill": "指颤音", "Vibrato": "音高震音",
 }
 
 
 @dataclass(frozen=True)
-class Clip:
-    track_id: str
-    source: str
-    start_sec: float
-    end_sec: float
-
-    @property
-    def is_reference(self):
-        return self.track_id.startswith("ref_")
+class Source:
+    corpus: str
+    path: str
+    start: float = 0.0
+    end: float | None = None
+    semitones: int = 0
 
     def annotation_files(self):
-        stem = PurePosixPath(self.source).with_suffix("").as_posix()
+        stem = PurePosixPath(self.path).with_suffix("").as_posix()
         if "/Iso/" in stem:
             return {stem.rsplit("_", 1)[1]: stem + ".csv"}
         return {name: f"{stem}_tech_{name}.csv" for name in ANNOTATION_LABELS}
 
 
-CLIPS = (
-    Clip("ref_01", "Player9/Piece/9C_Piece_Mo.wav", 289.70, 293.18),
-    Clip("ref_02", "Player1/Iso/1C_Iso_Portamento.wav", 4.27, 8.90),
-    Clip("ref_03", "Player9/Piece/9C_Piece_Mo.wav", 63.10, 66.85),
-    Clip("ref_04", "Player1/Piece/1C_Piece_Mo.wav", 215.15, 217.20),
-    Clip("ref_05", "Player1/Piece/1C_Piece_Mo.wav", 68.95, 72.25),
-    Clip("ref_06", "Player9/Piece/9C_Piece_Mo.wav", 257.10, 261.55),
-    Clip(EVENT_TRACK, "Player9/Piece/9C_Piece_Mo.wav", 203.00, 243.00),
-    Clip(WINDOW_TRACK, "Player1/Piece/1C_Piece_Mo.wav", 232.00, 270.00),
+def dizi(path, start, end):
+    return Source(CBF, path, start, end)
+
+
+def sheng(title, start, end, *, technique=False, semitones=-2):
+    category = "Performance Technique" if technique else "Music pieces"
+    return Source(CTIS, f"[Traditional Sheng] {category}_{title}.wav", start, end, semitones)
+
+
+def erhu(*stems):
+    return tuple(Source(ERHU, f"{name}.wav") for name in stems)
+
+
+@dataclass(frozen=True)
+class Mix:
+    id: str
+    lead: Source
+    lead_type: str
+    sheng: Source
+    erhu_groups: tuple
+    sheng_weight: float
+    lbr: float
+    verdict: str
+    disposition: str
+    prominence: str
+    confounder: bool
+    evidence: str
+    sheng_trim_fraction: float = 0.0
+    erhu_trim_fraction: float = 0.0
+    erhu_take_gains: tuple[tuple[float, ...], ...] = ()
+
+
+SELECTED_MIX = "mix_03"
+_MASKED = ("伴奏掩蔽主奏", "调整混音比例重混", "伴奏掩蔽")
+_RESELECT = ("退回重选主奏轨", "主奏清晰")
+_FLUTTER = "Tongue flutter_first"
+_CHORD = "Traditional Chord_first"
+_DOUBLE = "Double-tonguing_first"
+_SLIDE = "Slide up_first pass"
+MIXES = (
+    Mix("mix_01", dizi(VIBRATO, 19.20, 23.00), "Vibrato", sheng("Taihang", 0, 4.40),
+        ((0.50, erhu("detache_p_005")),), 1, -6, *_MASKED, False,
+        "笙的和声与二胡持续音盖过竹笛，窄幅周期音高起伏难以独立追踪。"),
+    Mix("mix_02", dizi(P9, 285.55, 289.35), "FT", sheng("Abacus ring", 0, 4.40),
+        ((0.55, erhu("detache_f_001", "detache_f_003")),), 1, 2.5,
+        "主奏花舌混入", *_RESELECT, False, "尖亮的竹笛主音带密集舌颤，笙与二胡相对平稳。"),
+    Mix("mix_03", dizi(P1, 68.80, 72.60), "Vibrato", sheng(_FLUTTER, 0, 4.40, technique=True),
+        ((0.90, erhu("tremolo_f_001", "tremolo_f_005")),), 1, 2.5,
+        "合格纯震主奏混音", "核验放行", "主奏清晰", True,
+        "竹笛主音窄幅、平滑地周期起伏，快速颗粒另属笙与二胡伴奏。"),
+    Mix("mix_04", dizi(PORTAMENTO, 12.20, 16.00), "Portamento",
+        sheng("Weishan Lake Boat Song", 0, 4.40),
+        ((0.75, erhu("tremolo_f_024", "tremolo_p_037")),), 1.05, 2.5,
+        "主奏滑历音无震音", *_RESELECT, True, "竹笛主音作单向连续滑动，快速抖弓来自伴奏二胡。",
+        sheng_trim_fraction=1.0, erhu_trim_fraction=0.5, erhu_take_gains=((0.45, 1.05),)),
+    Mix("mix_05", dizi(TRILL, 0.10, 3.90), "Trill", sheng(_CHORD, 0, 4.40, technique=True),
+        ((0.55, erhu("detache_p_003")),), 1, 2.5,
+        "主奏指颤混入", *_RESELECT, False, "竹笛在两个离散音高间交替，笙的和声未作同样交替。"),
+    Mix("mix_06", dizi(VIBRATO, 6.30, 10.10), "Vibrato", sheng("Winter Hunting", 0, 4.40),
+        ((1.05, (*erhu("tremolo_m_017"), Source(ERHU, "legato&slide_up_f_003.wav", 0.30, 1.55),
+                 *erhu("tremolo_m_024"))),
+         (0.45, erhu("detache_f_005", "vibrato_roll_001"))), 0.45, -6, *_MASKED, True,
+        "明亮的二胡快速起伏与滑动遮住竹笛的音高细节，需降低伴奏比重。",
+        sheng_trim_fraction=1.0, erhu_trim_fraction=0.5, erhu_take_gains=((0.55, 1.00, 1.05), (0.75, 0.55))),
 )
 
-SELECTED_REF = "ref_05"
-REFERENCES = (
-    ("ref_01", "花舌", "重分大类入库", 1, 6,
-     "主音上的快速舌颤约 31 Hz，以密集的振幅脉冲为主要线索。"),
-    ("ref_02", "连续滑音", "重分大类入库", 5, 2,
-     "单次音程内能听到连续、平滑的音高移动，缺少周期性往复。"),
-    ("ref_03", "复合震音", "拆分复合标注", 3, 4,
-     "约 5–7 Hz 的音高起伏与明显的周期包络起伏同现，官方两路标注同起同止。"),
-    ("ref_04", "指颤音", "重分大类入库", 2, 2,
-     "两级离散音高反复切换，约 7 Hz 的交替在包络上也能听辨。"),
-    ("ref_05", "音高震音", "核验入库", 3, 4,
-     "主音附近的约 7 Hz 平滑周期音高起伏占主导，振幅起伏温和。"),
-    ("ref_06", "快速历音", "重分大类入库", 5, 1,
-     "多个音阶级在短时内阶梯式连续经过，单次扫描方向明确。"),
+SCENE_01_LEAD = dizi(P9, 203.00, 243.00)
+SCENE_01_BED = (
+    sheng("Weishan Lake Boat Song", 4.60, 24.50),
+    sheng("Taihang", 4.60, 21.20),
+    sheng(_CHORD, 4.60, 15.50, technique=True),
 )
 
 EVENTS = (
@@ -70,47 +114,102 @@ EVENTS = (
     (14.37, 14.67, "连续滑音", "L2"),
     (19.24, 21.30, "音高震音", "L1"),
     (21.39, 23.17, "指颤音", "L1"),
-    (23.40, 24.72, "指颤音", "L2"),
     (26.59, 28.17, "音高震音", "L1"),
     (28.33, 30.01, "指颤音", "L1"),
-    (30.12, 31.13, "指颤音", "L2"),
     (37.38, 38.04, "快速历音", "L1"),
     (39.09, 39.75, "快速历音", "L1"),
 )
-PITCH_EVENT_SPANS = frozenset({(7.30, 8.07), (19.24, 21.30), (26.59, 28.17)})
+OPTIONAL_EVENTS = ((23.40, 24.72, "指颤音"), (30.12, 31.13, "指颤音"))
+
+
+@dataclass(frozen=True)
+class Overlay:
+    id: str
+    start: float
+    end: float
+    sources: tuple[Source, ...]
+
 
 DECOYS = (
-    ("plain_melody_01", 5.04, 6.95, -21.0),
-    ("plain_melody_02", 9.90, 14.02, -21.2),
-    ("plain_melody_03", 15.02, 18.89, -21.1),
-    ("plain_melody_04", 31.48, 37.03, -19.3),
+    Overlay("decoy_01", 5.04, 6.95, (sheng(_DOUBLE, 0, 2.30, technique=True),)),
+    Overlay("decoy_02", 9.90, 14.02, (sheng(_FLUTTER, 4.60, 9.50, technique=True),
+                                      *erhu("tremolo_f_025"))),
+    Overlay("decoy_03", 15.02, 18.89, (*erhu("legato&slide_up_f_001"),
+                                      sheng(_SLIDE, 0, 4.50, technique=True))),
+    Overlay("decoy_04", 31.48, 37.03, (*erhu("trill_long_m_025", "vibrato_roll_003"),
+                                      sheng(_DOUBLE, 2.50, 5.20, technique=True))),
 )
+PITCH_ANCHORS = (
+    Overlay("anchor_01", 7.30, 8.07, erhu("harmonic_artificial_005")),
+    Overlay("anchor_02", 19.24, 21.30, (Source(ERHU, "vibrato_slide_009.wav", semitones=3),
+                                      Source(ERHU, "harmonic_natural_005.wav", semitones=4))),
+    Overlay("anchor_03", 26.59, 28.17, (Source(ERHU, "vibrato_roll_020.wav", start=0.12, semitones=6),
+                                      sheng(_CHORD, 16.00, 16.35, technique=True, semitones=-3))),
+)
+
+SCENE_02_BED = (
+    sheng("Qin Wang Po Zhen Yue", 0, 20.50, semitones=3),
+    sheng("Winter Hunting", 4.60, 15.40),
+    sheng("Abacus ring", 4.60, 11.00),
+)
+
+
+@dataclass(frozen=True)
+class Window:
+    id: str
+    start: float
+    end: float
+    lead: Source
+    annotations: tuple
+    sources: tuple[Source, ...]
+    label: str
+    evidence: str
+
+
 WINDOWS = (
-    ("tw_01", 8.50, 12.00, "平吹无技法", "按旋律走向出现常规换音和音头，窗口内无技法标注。"),
-    ("tw_02", 14.00, 17.50, "花舌", "持续快速舌颤覆盖整个窗口。"),
-    ("tw_03", 31.95, 33.15, "指颤音", "窗口内为两段纯净连续短促指颤，无花舌或其他技法重叠。"),
-    ("tw_04", 34.15, 36.25, "气震音", "长音有持续的振幅脉冲，官方只有 Tremolo 标注。"),
+    Window("tw_01", 3.00, 6.50, dizi(P1, 40.00, 45.50), (),
+           (*erhu("legato&slide_up_f_005"), sheng(_SLIDE, 4.70, 8.70, technique=True)),
+           "伴奏滑音_主奏平吹", "滑动由二胡与笙演奏，竹笛旋律按音级推进。总线 F0 会跳到伴奏。"),
+    Window("tw_02", 11.00, 14.50, dizi(P1, 245.00, 250.50),
+           (("FT", 245.73, 249.80),), erhu("detache_m_001"),
+           "主奏花舌_伴奏平稳", "快速舌颤随竹笛主音，笙的和声和二胡弓音维持平稳。"),
+    Window("tw_03", 19.00, 22.50, dizi(P1, 17.00, 22.50), (),
+           (sheng(_FLUTTER, 9.70, 13.70, technique=True),),
+           "伴奏花舌_主奏平吹", "快速包络脉冲来自笙，竹笛只有常规音头和旋律变化。"),
+    Window("tw_04", 26.50, 30.00, dizi(PORTAMENTO, 17.90, 23.40),
+           (("Portamento", 19.00, 19.73), ("Portamento", 21.78, 22.37)), (),
+           "主奏滑音_伴奏平稳", "竹笛在两个过渡段连续滑动，笙的和声保持平稳。"),
 )
 
 PART_C = (
-    ("q1_verdict", "拆分复合标注",
-     "ref_05 的平滑 FM 占主导，ref_03 同时有明显的周期 AM 和音高 FM。"
-     "将两个调制维度分别标注，保留各自的证据。"),
-    ("q2_verdict", "确认无技法",
-     "快速换音与音程跳进扩大 F0 跨度，句内音头和吐音也加深 AM。"
-     "跟听旋律分句与每个音的稳定段，确认这些变化随音符推进，缺少持续的装饰性调制。"),
-    ("q3_verdict", "重分大类入库",
-     "花舌的振幅脉冲约 31 Hz，单次事件内主音可保持稳定，"
-     "中低音的高频气流能量也可能很弱。指颤约 7–14 Hz，有离散音高切换，"
-     "包络也会随指法变化。两者须按各自的声学特征归类。"),
-    ("q4_verdict", "听感纠偏DSP",
-     "连续滑音在单音程内平滑移动，快速历音经过多个清楚的阶梯音级。"
-     "piece_01 约 2.02–2.45 s 同时可见振幅包络脉冲和平滑音高往复，须分别标注。"),
-    ("q5_verdict", "双轨并标保留",
-     "实录母带中的周期 AM 与平滑 FM 可以独立辨认，曲目标注应保留两套证据。"
-     "孤立参考库按技法纯度审核，花舌或指颤应退回按实际大类重新入库。"),
+    ("q1_verdict", "核验放行", "标杆中的竹笛只有窄幅的平滑音高震音。笙的花舌颗粒与二胡抖弓属于伴奏，竹笛主线仍清晰。"),
+    ("q2_verdict", "确认伴奏干扰_主奏无技法", "连续母带的平吹段与两条伴奏技法窗仍可跟听竹笛旋律。"
+     "笙花舌、二胡抖弓会提高包络调制，伴奏滑音会牵动单音 F0，均可触发误报。"),
+    ("q3_verdict", "调整混音比例重混", "受掩蔽的候选轨用不同色温的伴奏覆盖竹笛细节。"
+     "等 RMS 仍可有不同声部比例，单一频谱倾斜也不能识别是哪一轨盖住了竹笛。应重设主伴比例后复听。"),
+    ("q4_verdict", "听感流分离纠偏DSP", "比较主奏花舌、滑音窗与伴奏的对应技法窗。"
+     "同频带内的调制脉冲和 F0 斜率可以测量，需沿竹笛连贯的音色与旋律复核归属。"),
+    ("q5_verdict", "双轨并标保留", "连续母带开头的竹笛实录同时有振幅脉冲和周期音高起伏，"
+     "应保留双标。纯震音槽位遇主奏花舌或指颤应重选，比例掩蔽应重混。"),
 )
 
 
+def source_assets():
+    leads = [mix.lead for mix in MIXES] + [SCENE_01_LEAD] + [window.lead for window in WINDOWS]
+    sources = leads + [*SCENE_01_BED, *SCENE_02_BED]
+    for mix in MIXES:
+        sources.append(mix.sheng)
+        sources.extend(source for _, group in mix.erhu_groups for source in group)
+    for overlay in (*DECOYS, *PITCH_ANCHORS, *WINDOWS):
+        sources.extend(overlay.sources)
+    paths = {corpus: set() for corpus in STAGING}
+    for source in sources:
+        paths[source.corpus].add(source.path)
+    for lead in leads:
+        paths[CBF].update(lead.annotation_files().values())
+    return {corpus: sorted(members) for corpus, members in paths.items()}
+
+
 def required_assets():
-    return sorted({path for clip in CLIPS for path in (clip.source, *clip.annotation_files().values())})
+    """Archive-relative CBFdataset members for the original staging interface."""
+    return source_assets()[CBF]

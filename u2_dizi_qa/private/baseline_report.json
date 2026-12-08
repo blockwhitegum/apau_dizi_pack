@@ -10,21 +10,28 @@
     },
     {
       "baseline": "dizi_dsp",
-      "score": 37.080829906456145,
+      "score": 0.0,
       "operator": "<=",
-      "threshold": 45.0,
+      "threshold": 30.0,
       "passed": true
     },
     {
       "baseline": "dizi_dsp_sliding",
-      "score": 35.107097305060734,
+      "score": 0.0,
       "operator": "<=",
-      "threshold": 45.0,
+      "threshold": 30.0,
+      "passed": true
+    },
+    {
+      "baseline": "dizi_carrier_attack",
+      "score": 10.04874213836478,
+      "operator": "<=",
+      "threshold": 30.0,
       "passed": true
     },
     {
       "baseline": "blind",
-      "score": 5.624999999999999,
+      "score": 1.25,
       "operator": "<=",
       "threshold": 15.0,
       "passed": true

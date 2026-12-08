@@ -1,0 +1,994 @@
+{
+  "version": "2.1",
+  "interval_convention": "Half-open original frames, including the full reserved pre-shift trim margin.",
+  "staging_roots": {
+    "CBFdataset": "staging_cbf",
+    "CCMusic/CTIS": "staging_ctis",
+    "ErhuPT": "staging_erhupt"
+  },
+  "files": [
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Iso/1C_Iso_Portamento.csv",
+      "size_bytes": 1975,
+      "sha256": "5d50a06f62b5cc331400ceea2a442a44fdbc69cf4be598cb67cf4c5ede42c8ca"
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Iso/1C_Iso_Portamento.wav",
+      "size_bytes": 33230168,
+      "sha256": "84f0f351aa746ce3020e678e0a42191316c48d7ae6d19fc1158b605bbe353d2c",
+      "sample_rate": 44100,
+      "source_frames": 4153760
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Iso/1C_Iso_Trill.csv",
+      "size_bytes": 979,
+      "sha256": "85164261f5393fe653a833ce657794eb217748e6cf2c692a817254c916551d89"
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Iso/1C_Iso_Trill.wav",
+      "size_bytes": 17599382,
+      "sha256": "390653cbc68f92777ab06af7b3930b66d097b2443180bb29cf7cd1adc0a7a268",
+      "sample_rate": 44100,
+      "source_frames": 2933223
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Iso/1C_Iso_Vibrato.csv",
+      "size_bytes": 655,
+      "sha256": "a257c719ab18e35f9b241ec264eed4cf66c4dec9db6d9051636aae999b194ad3"
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Iso/1C_Iso_Vibrato.wav",
+      "size_bytes": 10867538,
+      "sha256": "060af36f104e515ddf54857ec4284c5ba82b5d84cfca88ea540686d41d918c88",
+      "sample_rate": 44100,
+      "source_frames": 1811249
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Piece/1C_Piece_Mo.wav",
+      "size_bytes": 53055140,
+      "sha256": "aca220549334406d49f3bb97c7e41f34d08588ad19b0aa24469807056c178e5b",
+      "sample_rate": 44100,
+      "source_frames": 13263774
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Piece/1C_Piece_Mo_tech_Acciacatura.csv",
+      "size_bytes": 909,
+      "sha256": "978cafaef70f8fc5947ae5fd04238a16eb8e2cbd050808774550721bc6539a24"
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Piece/1C_Piece_Mo_tech_FT.csv",
+      "size_bytes": 729,
+      "sha256": "2971036e717c90741840685698746ce6dea565c01d489038064efe9410ff4329"
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Piece/1C_Piece_Mo_tech_Glissando.csv",
+      "size_bytes": 318,
+      "sha256": "8376c47a8a55a356eecb81d6b9e417b6e34e7f7fb88d0ad57b70ed98fc7913c2"
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Piece/1C_Piece_Mo_tech_Portamento.csv",
+      "size_bytes": 768,
+      "sha256": "162e0fe59f7dfdd7fa109dd3a3532c9a6187e0eadf3a9f5a0afd188630f2f347"
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Piece/1C_Piece_Mo_tech_Tremolo.csv",
+      "size_bytes": 312,
+      "sha256": "34c224761d8fda3e2ebc10972c14d535480ca9891a9678b4f8d1bf59346fb83a"
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Piece/1C_Piece_Mo_tech_Trill.csv",
+      "size_bytes": 825,
+      "sha256": "fa0604a420ac79f43aad024fabf62c38859e4ebd6abc57c47b29fc7b4c24b015"
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Piece/1C_Piece_Mo_tech_Vibrato.csv",
+      "size_bytes": 473,
+      "sha256": "ae157959ba23a29410f2cece51471f7b8b2c8f8af2d68439848111ce4b5b4fb3"
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player9/Piece/9C_Piece_Mo.wav",
+      "size_bytes": 59258220,
+      "sha256": "739568a160c47ee4a0b59fcc7a5299dee6d9f3779af267ac98fad54ad7fb8022",
+      "sample_rate": 44100,
+      "source_frames": 14814544
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player9/Piece/9C_Piece_Mo_tech_Acciacatura.csv",
+      "size_bytes": 850,
+      "sha256": "4d6933f2bc293a302c73c75c6a728901f8c9c196bce9e29e7b41abae29858b71"
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player9/Piece/9C_Piece_Mo_tech_FT.csv",
+      "size_bytes": 1245,
+      "sha256": "6c54e8c20b33031dd9ccf678e8eccc4823938d439b232d5989fc35f9df5f49ca"
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player9/Piece/9C_Piece_Mo_tech_Glissando.csv",
+      "size_bytes": 475,
+      "sha256": "99daf933118f2549f710286a9a11c1ca91f4d06e789e85f0d76dd7e9c1414927"
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player9/Piece/9C_Piece_Mo_tech_Portamento.csv",
+      "size_bytes": 1758,
+      "sha256": "ba750117ab5f3f1e306754b5af3ca6912b973a95ea03f0bbc705475a3a81c3a3"
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player9/Piece/9C_Piece_Mo_tech_Tremolo.csv",
+      "size_bytes": 1138,
+      "sha256": "3e7cccd62e7df74697c1dfd0fdb555748d47af136622c3ecc35a0fe6af2c772c"
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player9/Piece/9C_Piece_Mo_tech_Trill.csv",
+      "size_bytes": 676,
+      "sha256": "c77e2103e4c8f49102cb4ade79363886d35e9fbdc1450ee9fbf615a214d98f2a"
+    },
+    {
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player9/Piece/9C_Piece_Mo_tech_Vibrato.csv",
+      "size_bytes": 628,
+      "sha256": "02b5e775a8516eb440598eaf52ea2e8778a288df217f851dbea9f1e366605959"
+    },
+    {
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Music pieces_Abacus ring.wav",
+      "size_bytes": 1162376,
+      "sha256": "c133736842e5bf7d6d20d31b0158323ec2d58921f4d27eed83513bff80b00f17",
+      "sample_rate": 44100,
+      "source_frames": 578416
+    },
+    {
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Music pieces_Qin Wang Po Zhen Yue.wav",
+      "size_bytes": 1824260,
+      "sha256": "f770f2f0c2fb81f2f3680275b2d4fa361e498dc1526bdefe9f345be62e200963",
+      "sample_rate": 44100,
+      "source_frames": 909358
+    },
+    {
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Music pieces_Taihang.wav",
+      "size_bytes": 1919562,
+      "sha256": "ce86664e32db0680ab1c5c99e896b505cfcd875d0769a97e77e92876fb6809fb",
+      "sample_rate": 44100,
+      "source_frames": 957009
+    },
+    {
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Music pieces_Weishan Lake Boat Song.wav",
+      "size_bytes": 2225120,
+      "sha256": "42f48ee228c37b6f39dc9414955988902672d46252fb779617a524449e652e03",
+      "sample_rate": 44100,
+      "source_frames": 1109788
+    },
+    {
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Music pieces_Winter Hunting.wav",
+      "size_bytes": 1376124,
+      "sha256": "cd640f66f5a215999c72ee9a6ea2dfc5b6ed34c851d6a72ba5741eff6e9a9cc7",
+      "sample_rate": 44100,
+      "source_frames": 685290
+    },
+    {
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Performance Technique_Double-tonguing_first.wav",
+      "size_bytes": 653900,
+      "sha256": "264b37f658aecf9f796c4524a394bf74857d61d47118bf2609fde72971144cb8",
+      "sample_rate": 44100,
+      "source_frames": 324178
+    },
+    {
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Performance Technique_Slide up_first pass.wav",
+      "size_bytes": 839346,
+      "sha256": "c678ca0a29ac97496a610981e0b62132db6389237a11cb1b7c26aba3bbf935e1",
+      "sample_rate": 44100,
+      "source_frames": 416901
+    },
+    {
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Performance Technique_Tongue flutter_first.wav",
+      "size_bytes": 1217638,
+      "sha256": "8c645b67a38e1da311007054cf27f4bbf6fab40884fdff29c6e57d047d8da800",
+      "sample_rate": 44100,
+      "source_frames": 606047
+    },
+    {
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Performance Technique_Traditional Chord_first.wav",
+      "size_bytes": 2293186,
+      "sha256": "fa545a1a363bfd9bd70914a5b8e66bf7e4d7afceb576b3be5eb93f92901d4cd1",
+      "sample_rate": 44100,
+      "source_frames": 1143821
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "detache_f_001.wav",
+      "size_bytes": 176644,
+      "sha256": "979d8ee064fd852f0ec3cb33e81c96b48878f60fd56ef6db897ef2c2bbab44aa",
+      "sample_rate": 44100,
+      "source_frames": 88300
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "detache_f_003.wav",
+      "size_bytes": 255176,
+      "sha256": "90cad9b13a649e41962ee20c7e6c293ac135f053bcdbba3a8e5f57791bfc45d5",
+      "sample_rate": 44100,
+      "source_frames": 127566
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "detache_f_005.wav",
+      "size_bytes": 243734,
+      "sha256": "64e7f60776d71de32765cd20aa7b0085a09029f230aa9aeee026e0c5d3e1fe1e",
+      "sample_rate": 44100,
+      "source_frames": 121845
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "detache_m_001.wav",
+      "size_bytes": 249234,
+      "sha256": "5ab0327b1152cff7310c837eeacd889baaff5429f0f786cbb03b8fc2d18c1171",
+      "sample_rate": 44100,
+      "source_frames": 124595
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "detache_p_003.wav",
+      "size_bytes": 394204,
+      "sha256": "e920bab9ea0ac7bc0a7e605e89f94bff9eaee95aabbb945f540ba3963d79e39b",
+      "sample_rate": 44100,
+      "source_frames": 197080
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "detache_p_005.wav",
+      "size_bytes": 388860,
+      "sha256": "e2ba1a55a2319c70a7ee8aaf03b8f031c039f663d88d142de73db33127a6b59b",
+      "sample_rate": 44100,
+      "source_frames": 194408
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "harmonic_artificial_005.wav",
+      "size_bytes": 90020,
+      "sha256": "b9b936935c9eca84baff9ee35df6f32a4a0bfe16e9618125fa9a0771647d7989",
+      "sample_rate": 44100,
+      "source_frames": 44988
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "harmonic_natural_005.wav",
+      "size_bytes": 100372,
+      "sha256": "7a4cf535d52c7d5c54602d531b73d271b26faf2b45539d285029a32f9b9d9d4b",
+      "sample_rate": 44100,
+      "source_frames": 50164
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "legato&slide_up_f_001.wav",
+      "size_bytes": 212204,
+      "sha256": "246a47a2ced82d511932e399c294a9b4510ce19225d974040e3d67ece6fff0a5",
+      "sample_rate": 44100,
+      "source_frames": 106080
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "legato&slide_up_f_003.wav",
+      "size_bytes": 160504,
+      "sha256": "83e39c9659e95b5b19f959bb83e7bc7bbc3a9b148b788945d93db0e0a79353d7",
+      "sample_rate": 44100,
+      "source_frames": 80230
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "legato&slide_up_f_005.wav",
+      "size_bytes": 199634,
+      "sha256": "a417aa4645397cfc78d2a8ee0c1ce821745b88feab95e120ce6dc87c90908d76",
+      "sample_rate": 44100,
+      "source_frames": 99795
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "tremolo_f_001.wav",
+      "size_bytes": 183618,
+      "sha256": "fde8f61199804154515182ed7ed9885931b70d6e2f789b3e77eb4f8c6c16090c",
+      "sample_rate": 44100,
+      "source_frames": 91787
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "tremolo_f_005.wav",
+      "size_bytes": 162492,
+      "sha256": "68ca9370d185ce8eec4fa9b77f05ef8b14347079ed256019217a23616f2112e2",
+      "sample_rate": 44100,
+      "source_frames": 81224
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "tremolo_f_024.wav",
+      "size_bytes": 216906,
+      "sha256": "c4a99a097e580ad49c6a3765351a5a4111412327468aa7ca27dfb23855db2917",
+      "sample_rate": 44100,
+      "source_frames": 108431
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "tremolo_f_025.wav",
+      "size_bytes": 139912,
+      "sha256": "c63d52740fac229f301c5597c87b00892f94d7d4be2d6d3958392dc8d12aea74",
+      "sample_rate": 44100,
+      "source_frames": 69934
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "tremolo_m_017.wav",
+      "size_bytes": 117382,
+      "sha256": "6d059a59b85f716721b64b585dbc3a527b5c5ad81f141d84e8c405e19e9254b6",
+      "sample_rate": 44100,
+      "source_frames": 58669
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "tremolo_m_024.wav",
+      "size_bytes": 204764,
+      "sha256": "9dafe4b6fe1ee2994137350db2ff339634a843191dc6ab510a1a2da4c74e1b4d",
+      "sample_rate": 44100,
+      "source_frames": 102360
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "tremolo_p_037.wav",
+      "size_bytes": 198360,
+      "sha256": "b696036a53eaa46c88ec0098d318f4bf56b5088b418fb303d2de5171078b14ac",
+      "sample_rate": 44100,
+      "source_frames": 99158
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "trill_long_m_025.wav",
+      "size_bytes": 156464,
+      "sha256": "482aa0e4d322066fcfa9ac5f3c9dac15bef0e72186e7b916bfd9c20469c46180",
+      "sample_rate": 44100,
+      "source_frames": 78210
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "vibrato_roll_001.wav",
+      "size_bytes": 288578,
+      "sha256": "a72656541ccf0f62d56caaad2fe3173b04d02ef75f987a6c3dbd9db07f901618",
+      "sample_rate": 44100,
+      "source_frames": 144267
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "vibrato_roll_003.wav",
+      "size_bytes": 269796,
+      "sha256": "838b51853d164c8d056f5918be47cc18e65e544b414afab4d5165c43fbf6281f",
+      "sample_rate": 44100,
+      "source_frames": 134876
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "vibrato_roll_020.wav",
+      "size_bytes": 180154,
+      "sha256": "2df710611adcf3c724eb897cffb00ccf0fe0ebda417362ef4b0fa9d02a172137",
+      "sample_rate": 44100,
+      "source_frames": 90055
+    },
+    {
+      "corpus": "ErhuPT",
+      "archive_relative_path": "vibrato_slide_009.wav",
+      "size_bytes": 181484,
+      "sha256": "ab432cac4487699c1f84aee20be5c4ee81e8ad96e6e14ee305f179c36dfe3ca3",
+      "sample_rate": 44100,
+      "source_frames": 90720
+    }
+  ],
+  "intervals": [
+    {
+      "track_id": "mix_01",
+      "role": "lead",
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Iso/1C_Iso_Vibrato.wav",
+      "start_frame": 846720,
+      "end_frame": 1014300,
+      "start_sec": 19.2,
+      "end_sec": 23.0,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_01",
+      "role": "sheng",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Music pieces_Taihang.wav",
+      "start_frame": 0,
+      "end_frame": 194040,
+      "start_sec": 0.0,
+      "end_sec": 4.4,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "mix_01",
+      "role": "erhu_group_1",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "detache_p_005.wav",
+      "start_frame": 0,
+      "end_frame": 194408,
+      "start_sec": 0.0,
+      "end_sec": 4.408344671201814,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_02",
+      "role": "lead",
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player9/Piece/9C_Piece_Mo.wav",
+      "start_frame": 12592755,
+      "end_frame": 12760335,
+      "start_sec": 285.55,
+      "end_sec": 289.35,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_02",
+      "role": "sheng",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Music pieces_Abacus ring.wav",
+      "start_frame": 0,
+      "end_frame": 194040,
+      "start_sec": 0.0,
+      "end_sec": 4.4,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "mix_02",
+      "role": "erhu_group_1",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "detache_f_001.wav",
+      "start_frame": 0,
+      "end_frame": 88300,
+      "start_sec": 0.0,
+      "end_sec": 2.002267573696145,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_02",
+      "role": "erhu_group_1",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "detache_f_003.wav",
+      "start_frame": 0,
+      "end_frame": 127566,
+      "start_sec": 0.0,
+      "end_sec": 2.8926530612244896,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_03",
+      "role": "lead",
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Piece/1C_Piece_Mo.wav",
+      "start_frame": 3034080,
+      "end_frame": 3201660,
+      "start_sec": 68.8,
+      "end_sec": 72.6,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_03",
+      "role": "sheng",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Performance Technique_Tongue flutter_first.wav",
+      "start_frame": 0,
+      "end_frame": 194040,
+      "start_sec": 0.0,
+      "end_sec": 4.4,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "mix_03",
+      "role": "erhu_group_1",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "tremolo_f_001.wav",
+      "start_frame": 0,
+      "end_frame": 91787,
+      "start_sec": 0.0,
+      "end_sec": 2.0813378684807256,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_03",
+      "role": "erhu_group_1",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "tremolo_f_005.wav",
+      "start_frame": 0,
+      "end_frame": 81224,
+      "start_sec": 0.0,
+      "end_sec": 1.841814058956916,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_04",
+      "role": "lead",
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Iso/1C_Iso_Portamento.wav",
+      "start_frame": 538020,
+      "end_frame": 705600,
+      "start_sec": 12.2,
+      "end_sec": 16.0,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_04",
+      "role": "sheng",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Music pieces_Weishan Lake Boat Song.wav",
+      "start_frame": 0,
+      "end_frame": 194040,
+      "start_sec": 0.0,
+      "end_sec": 4.4,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "mix_04",
+      "role": "erhu_group_1",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "tremolo_f_024.wav",
+      "start_frame": 0,
+      "end_frame": 108431,
+      "start_sec": 0.0,
+      "end_sec": 2.4587528344671203,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_04",
+      "role": "erhu_group_1",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "tremolo_p_037.wav",
+      "start_frame": 0,
+      "end_frame": 99158,
+      "start_sec": 0.0,
+      "end_sec": 2.248480725623583,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_05",
+      "role": "lead",
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Iso/1C_Iso_Trill.wav",
+      "start_frame": 4410,
+      "end_frame": 171990,
+      "start_sec": 0.1,
+      "end_sec": 3.9,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_05",
+      "role": "sheng",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Performance Technique_Traditional Chord_first.wav",
+      "start_frame": 0,
+      "end_frame": 194040,
+      "start_sec": 0.0,
+      "end_sec": 4.4,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "mix_05",
+      "role": "erhu_group_1",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "detache_p_003.wav",
+      "start_frame": 0,
+      "end_frame": 197080,
+      "start_sec": 0.0,
+      "end_sec": 4.468934240362811,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_06",
+      "role": "lead",
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Iso/1C_Iso_Vibrato.wav",
+      "start_frame": 277830,
+      "end_frame": 445410,
+      "start_sec": 6.3,
+      "end_sec": 10.1,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_06",
+      "role": "sheng",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Music pieces_Winter Hunting.wav",
+      "start_frame": 0,
+      "end_frame": 194040,
+      "start_sec": 0.0,
+      "end_sec": 4.4,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "mix_06",
+      "role": "erhu_group_1",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "tremolo_m_017.wav",
+      "start_frame": 0,
+      "end_frame": 58669,
+      "start_sec": 0.0,
+      "end_sec": 1.3303628117913833,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_06",
+      "role": "erhu_group_1",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "legato&slide_up_f_003.wav",
+      "start_frame": 13230,
+      "end_frame": 68355,
+      "start_sec": 0.3,
+      "end_sec": 1.55,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_06",
+      "role": "erhu_group_1",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "tremolo_m_024.wav",
+      "start_frame": 0,
+      "end_frame": 102360,
+      "start_sec": 0.0,
+      "end_sec": 2.3210884353741497,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_06",
+      "role": "erhu_group_2",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "detache_f_005.wav",
+      "start_frame": 0,
+      "end_frame": 121845,
+      "start_sec": 0.0,
+      "end_sec": 2.7629251700680273,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "mix_06",
+      "role": "erhu_group_2",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "vibrato_roll_001.wav",
+      "start_frame": 0,
+      "end_frame": 144267,
+      "start_sec": 0.0,
+      "end_sec": 3.271360544217687,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "scene_01",
+      "role": "lead",
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player9/Piece/9C_Piece_Mo.wav",
+      "start_frame": 8952300,
+      "end_frame": 10716300,
+      "start_sec": 203.0,
+      "end_sec": 243.0,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "scene_01",
+      "role": "sheng_bed",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Music pieces_Weishan Lake Boat Song.wav",
+      "start_frame": 202860,
+      "end_frame": 1080450,
+      "start_sec": 4.6,
+      "end_sec": 24.5,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "scene_01",
+      "role": "sheng_bed",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Music pieces_Taihang.wav",
+      "start_frame": 202860,
+      "end_frame": 934920,
+      "start_sec": 4.6,
+      "end_sec": 21.2,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "scene_01",
+      "role": "sheng_bed",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Performance Technique_Traditional Chord_first.wav",
+      "start_frame": 202860,
+      "end_frame": 683550,
+      "start_sec": 4.6,
+      "end_sec": 15.5,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "scene_01",
+      "role": "decoy_01",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Performance Technique_Double-tonguing_first.wav",
+      "start_frame": 0,
+      "end_frame": 101430,
+      "start_sec": 0.0,
+      "end_sec": 2.3,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "scene_01",
+      "role": "decoy_02",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Performance Technique_Tongue flutter_first.wav",
+      "start_frame": 202860,
+      "end_frame": 418950,
+      "start_sec": 4.6,
+      "end_sec": 9.5,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "scene_01",
+      "role": "decoy_02",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "tremolo_f_025.wav",
+      "start_frame": 0,
+      "end_frame": 69934,
+      "start_sec": 0.0,
+      "end_sec": 1.5858049886621315,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "scene_01",
+      "role": "decoy_03",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Performance Technique_Slide up_first pass.wav",
+      "start_frame": 0,
+      "end_frame": 198450,
+      "start_sec": 0.0,
+      "end_sec": 4.5,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "scene_01",
+      "role": "decoy_03",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "legato&slide_up_f_001.wav",
+      "start_frame": 0,
+      "end_frame": 106080,
+      "start_sec": 0.0,
+      "end_sec": 2.405442176870748,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "scene_01",
+      "role": "decoy_04",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Performance Technique_Double-tonguing_first.wav",
+      "start_frame": 110250,
+      "end_frame": 229320,
+      "start_sec": 2.5,
+      "end_sec": 5.2,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "scene_01",
+      "role": "decoy_04",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "trill_long_m_025.wav",
+      "start_frame": 0,
+      "end_frame": 78210,
+      "start_sec": 0.0,
+      "end_sec": 1.773469387755102,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "scene_01",
+      "role": "decoy_04",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "vibrato_roll_003.wav",
+      "start_frame": 0,
+      "end_frame": 134876,
+      "start_sec": 0.0,
+      "end_sec": 3.0584126984126985,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "scene_01",
+      "role": "anchor_01",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "harmonic_artificial_005.wav",
+      "start_frame": 0,
+      "end_frame": 44988,
+      "start_sec": 0.0,
+      "end_sec": 1.0201360544217688,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "scene_01",
+      "role": "anchor_02",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "vibrato_slide_009.wav",
+      "start_frame": 0,
+      "end_frame": 90720,
+      "start_sec": 0.0,
+      "end_sec": 2.057142857142857,
+      "pitch_shift_semitones": 3
+    },
+    {
+      "track_id": "scene_01",
+      "role": "anchor_02",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "harmonic_natural_005.wav",
+      "start_frame": 0,
+      "end_frame": 50164,
+      "start_sec": 0.0,
+      "end_sec": 1.1375056689342404,
+      "pitch_shift_semitones": 4
+    },
+    {
+      "track_id": "scene_01",
+      "role": "anchor_03",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "vibrato_roll_020.wav",
+      "start_frame": 5292,
+      "end_frame": 90055,
+      "start_sec": 0.12,
+      "end_sec": 2.042063492063492,
+      "pitch_shift_semitones": 6
+    },
+    {
+      "track_id": "scene_01",
+      "role": "anchor_03",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Performance Technique_Traditional Chord_first.wav",
+      "start_frame": 705600,
+      "end_frame": 721035,
+      "start_sec": 16.0,
+      "end_sec": 16.35,
+      "pitch_shift_semitones": -3
+    },
+    {
+      "track_id": "scene_02",
+      "role": "sheng_bed",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Music pieces_Qin Wang Po Zhen Yue.wav",
+      "start_frame": 0,
+      "end_frame": 904050,
+      "start_sec": 0.0,
+      "end_sec": 20.5,
+      "pitch_shift_semitones": 3
+    },
+    {
+      "track_id": "scene_02",
+      "role": "sheng_bed",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Music pieces_Winter Hunting.wav",
+      "start_frame": 202860,
+      "end_frame": 679140,
+      "start_sec": 4.6,
+      "end_sec": 15.4,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "scene_02",
+      "role": "sheng_bed",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Music pieces_Abacus ring.wav",
+      "start_frame": 202860,
+      "end_frame": 485100,
+      "start_sec": 4.6,
+      "end_sec": 11.0,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "scene_02",
+      "role": "tw_01",
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Piece/1C_Piece_Mo.wav",
+      "start_frame": 1764000,
+      "end_frame": 2006550,
+      "start_sec": 40.0,
+      "end_sec": 45.5,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "scene_02",
+      "role": "tw_01",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Performance Technique_Slide up_first pass.wav",
+      "start_frame": 207270,
+      "end_frame": 383670,
+      "start_sec": 4.7,
+      "end_sec": 8.7,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "scene_02",
+      "role": "tw_01",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "legato&slide_up_f_005.wav",
+      "start_frame": 0,
+      "end_frame": 99795,
+      "start_sec": 0.0,
+      "end_sec": 2.2629251700680273,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "scene_02",
+      "role": "tw_02",
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Piece/1C_Piece_Mo.wav",
+      "start_frame": 10804500,
+      "end_frame": 11047050,
+      "start_sec": 245.0,
+      "end_sec": 250.5,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "scene_02",
+      "role": "tw_02",
+      "corpus": "ErhuPT",
+      "archive_relative_path": "detache_m_001.wav",
+      "start_frame": 0,
+      "end_frame": 124595,
+      "start_sec": 0.0,
+      "end_sec": 2.8252834467120183,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "scene_02",
+      "role": "tw_03",
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Piece/1C_Piece_Mo.wav",
+      "start_frame": 749700,
+      "end_frame": 992250,
+      "start_sec": 17.0,
+      "end_sec": 22.5,
+      "pitch_shift_semitones": 0
+    },
+    {
+      "track_id": "scene_02",
+      "role": "tw_03",
+      "corpus": "CCMusic/CTIS",
+      "archive_relative_path": "[Traditional Sheng] Performance Technique_Tongue flutter_first.wav",
+      "start_frame": 427770,
+      "end_frame": 604170,
+      "start_sec": 9.7,
+      "end_sec": 13.7,
+      "pitch_shift_semitones": -2
+    },
+    {
+      "track_id": "scene_02",
+      "role": "tw_04",
+      "corpus": "CBFdataset",
+      "archive_relative_path": "Player1/Iso/1C_Iso_Portamento.wav",
+      "start_frame": 789390,
+      "end_frame": 1031940,
+      "start_sec": 17.9,
+      "end_sec": 23.4,
+      "pitch_shift_semitones": 0
+    }
+  ]
+}

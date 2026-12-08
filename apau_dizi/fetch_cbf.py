@@ -1,22 +1,76 @@
-"""Fetch selected, CRC-checked members without downloading the full archive."""
+"""Fetch or verify locked archive members from all three Zenodo corpora."""
 
 import http.client
 import io
+import json
 import os
 import re
+import socket
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 import zlib
 from pathlib import Path
 
-from .u2_spec import required_assets
+from .u2_spec import CBF, CTIS, ERHU, source_assets
 
 CBF_URL = "https://zenodo.org/records/5744336/files/CBFdataset.zip?download=1"
+RECORDS = {CBF: "5744336", CTIS: "5676893", ERHU: "4320991"}
 _CONTENT_RANGE = re.compile(r"bytes (\d+)-(\d+)/(\d+)", re.IGNORECASE)
 _BLOCK_SIZE = 1 << 20
+
+
+def _connect_ipv4_first(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):
+    choices = sorted(socket.getaddrinfo(*address, type=socket.SOCK_STREAM),
+                     key=lambda entry: entry[0] != socket.AF_INET)
+    last_error = OSError("Name resolution returned no stream addresses")
+    for family, kind, protocol, _, endpoint in choices:
+        connection = None
+        try:
+            connection = socket.socket(family, kind, protocol)
+            if timeout is not socket._GLOBAL_DEFAULT_TIMEOUT:
+                connection.settimeout(timeout)
+            if source_address:
+                connection.bind(source_address)
+            connection.connect(endpoint)
+            return connection
+        except OSError as exc:
+            last_error = exc
+            if connection is not None:
+                connection.close()
+    raise last_error
+
+
+class _IPv4FirstConnection:
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._create_connection = _connect_ipv4_first
+
+
+class _HTTPConnection(_IPv4FirstConnection, http.client.HTTPConnection):
+    pass
+
+
+class _HTTPSConnection(_IPv4FirstConnection, http.client.HTTPSConnection):
+    pass
+
+
+class _HTTPHandler(urllib.request.HTTPHandler):
+    def http_open(self, request):
+        return self.do_open(_HTTPConnection, request)
+
+
+class _HTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, request):
+        return self.do_open(_HTTPSConnection, request, context=self._context)
+
+
+def _urlopen(request, timeout):
+    opener = urllib.request.build_opener(_HTTPHandler(), _HTTPSHandler())
+    return opener.open(request, timeout=timeout)
 
 
 def _read_exact(response, size):
@@ -54,7 +108,7 @@ class RangeZipReader(io.RawIOBase):
         )
         for attempt in range(self.attempts):
             try:
-                with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                with _urlopen(request, timeout=self.timeout) as response:
                     match = _CONTENT_RANGE.fullmatch(response.headers.get("Content-Range", ""))
                     if response.status != 206 or not match:
                         raise OSError("Expected HTTP 206 with a Content-Range header")
@@ -119,15 +173,27 @@ class RangeZipReader(io.RawIOBase):
         return len(result)
 
 
-def _member_for(archive, relative_path):
-    try:
-        return archive.getinfo(relative_path)
-    except KeyError:
-        matches = [member for member in archive.infolist()
-                   if not member.is_dir() and member.filename.endswith("/" + relative_path)]
-    if len(matches) != 1:
-        raise ValueError(f"Expected one CBFdataset archive member for {relative_path}")
-    return matches[0]
+def _member_index(archive, paths):
+    exact, suffixes = {}, {}
+    remaining = set(paths)
+    for member in archive.infolist():
+        if member.is_dir():
+            continue
+        name = member.filename.replace("\\", "/")
+        parts = name.split("/")
+        for start in range(len(parts)):
+            candidate = "/".join(parts[start:])
+            if candidate in remaining:
+                matches = exact if start == 0 else suffixes
+                matches.setdefault(candidate, []).append(member)
+    members = {}
+    for path in paths:
+        matches = exact.get(path, suffixes.get(path, []))
+        if len(matches) > 1:
+            raise ValueError(f"Ambiguous archive member for {path}")
+        if matches:
+            members[path] = matches[0]
+    return members
 
 
 def _copy_crc(source, destination=None):
@@ -140,12 +206,14 @@ def _copy_crc(source, destination=None):
     return crc, length
 
 
-def _extract_member(archive, member, destination):
+def _extract_member(archive, member, destination, *, verify_only=False):
     expected = (member.CRC, member.file_size)
     if destination.is_file():
         with destination.open("rb") as existing:
             if _copy_crc(existing) == expected:
                 return
+    if verify_only:
+        raise zipfile.BadZipFile(f"Missing staged data or CRC32/size mismatch for {member.filename}")
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
@@ -161,12 +229,41 @@ def _extract_member(archive, member, destination):
             temporary.unlink(missing_ok=True)
 
 
-def fetch_assets(source_root, *, url=CBF_URL):
-    """Build staging_cbf with precisely the seven WAVs and 19 annotation CSVs."""
-    root = Path(source_root)
-    paths = required_assets()
-    with RangeZipReader(url) as reader, zipfile.ZipFile(reader) as archive:
-        members = [_member_for(archive, path) for path in paths]
-        for path, member in zip(paths, members):
-            _extract_member(archive, member, root / path)
-    return paths
+def _record_archives(corpus):
+    if corpus == CBF:
+        return [CBF_URL]
+    record = RECORDS[corpus]
+    with _urlopen(f"https://zenodo.org/api/records/{record}", timeout=30) as response:
+        metadata = json.load(response)
+    names = [entry["key"] for entry in metadata.get("files", []) if entry["key"].lower().endswith(".zip")]
+    if not names:
+        raise ValueError(f"Zenodo record {record} exposes no ZIP files. Supply a local corpus ZIP.")
+    preferred = "sheng" if corpus == CTIS else "erhu"
+    names.sort(key=lambda key: (preferred not in key.lower(), key))
+    return [f"https://zenodo.org/records/{record}/files/{urllib.parse.quote(name, safe='')}?download=1" for name in names]
+
+
+def _fetch_corpus(root, paths, archives, *, verify_only):
+    remaining = list(paths)
+    for location in archives:
+        source = location.open("rb") if isinstance(location, Path) else RangeZipReader(location)
+        with source, zipfile.ZipFile(source) as archive:
+            matched = _member_index(archive, remaining)
+            for name, member in matched.items():
+                _extract_member(archive, member, root / name, verify_only=verify_only)
+        remaining = [name for name in remaining if name not in matched]
+        if not remaining:
+            return paths
+    raise ValueError("Archive members are missing: " + ", ".join(remaining))
+
+
+def fetch_assets(source_root="staging_cbf", *, ctis_root="staging_ctis", erhu_root="staging_erhupt",
+                 archives=None, verify_only=False):
+    """Populate or check the selected members against remote or local ZIP CRC32 metadata."""
+    local_archives = {} if archives is None else archives
+    roots = {CBF: Path(source_root), CTIS: Path(ctis_root), ERHU: Path(erhu_root)}
+    verified = {}
+    for corpus, paths in source_assets().items():
+        locations = [Path(local_archives[corpus])] if local_archives.get(corpus) else _record_archives(corpus)
+        verified[corpus] = _fetch_corpus(roots[corpus], paths, locations, verify_only=verify_only)
+    return verified

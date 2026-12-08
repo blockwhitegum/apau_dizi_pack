@@ -4,7 +4,7 @@ import csv
 import math
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from itertools import combinations
+from operator import eq, ge, gt, le, lt
 from pathlib import Path
 
 import numpy as np
@@ -16,10 +16,12 @@ from .schemas import (
     EVENT_TRACK_SECONDS,
     EVENT_TYPES,
     JUDGE_VERDICTS,
+    MIX_IDS,
     PART_C_VERDICTS,
     PITCH_CO_OCCURRENCE,
-    RANK_FIELDS,
-    REF_VERDICTS,
+    SOLO_WINDOW_LABELS,
+    UNSAFE_MIXES,
+    VERDICT_DISPOSITION,
     build_rubric,
     is_finite_number,
     pitch_to_midi,
@@ -31,6 +33,9 @@ from .schemas import (
 )
 
 _EPSILON = 1e-9
+_SELECT_ERROR = "part_a.selected_mix must be a valid mix_01..mix_06 ID"
+_COMPARISONS = {"==": eq, ">=": ge, "<=": le, ">": gt, "<": lt}
+_SOLO_FAULTS = frozenset(VERDICT_DISPOSITION) - {"合格纯震主奏混音", "伴奏掩蔽主奏"}
 
 
 @dataclass(frozen=True)
@@ -64,7 +69,9 @@ class Event:
     def overlap(self, other):
         if self.track_id != other.track_id:
             return 0.0
-        return max(0.0, min(self.end_sec, other.end_sec) - max(self.start_sec, other.start_sec))
+        low = max(self.start_sec, other.start_sec)
+        high = min(self.end_sec, other.end_sec)
+        return high - low if low < high else 0.0
 
     def iou(self, other):
         overlap = self.overlap(other)
@@ -132,17 +139,17 @@ def _stacked_labels(events):
 
 
 def rule_a_rejections(events):
-    """Return the rejected prediction indices and reasons, including the legal-pair exception."""
+    """Return Rule A rejection reasons for the in-bounds predictions."""
     rejected = defaultdict(set)
-    by_track = defaultdict(list)
+    by_track_all = defaultdict(list)
     for index, event in events.items():
+        by_track_all[event.track_id].append((index, event))
         if event.duration > 10.0 + _EPSILON:
             rejected[index].add("duration_over_10s")
-        else:
-            by_track[event.track_id].append((index, event))
 
-    for track_events in by_track.values():
-        ordered = sorted(track_events, key=lambda pair: pair[1].start_sec)
+    for track_events in by_track_all.values():
+        ordered = sorted((pair for pair in track_events if pair[0] not in rejected),
+                         key=lambda pair: pair[1].start_sec)
         for offset, (index, first) in enumerate(ordered):
             for right in range(offset + 1, len(ordered)):
                 other_index, second = ordered[right]
@@ -157,7 +164,7 @@ def rule_a_rejections(events):
 
 
 def _match_events(truth, predictions):
-    """Maximize one-to-one matches first, then maximize their total IoU."""
+    """Rule B. Maximize one-to-one matches first, then maximize their total IoU."""
     if not truth or not predictions:
         return {}
     guesses = list(predictions.items())
@@ -171,27 +178,6 @@ def _match_events(truth, predictions):
             if weights[row, col] > 0}
 
 
-def kendall_tau_b(left, right):
-    """Kendall's tau_b, counting ties on each axis independently."""
-    if len(left) != len(right):
-        raise ValueError("Rank sequences must have the same length")
-    concordant = discordant = tied_left = tied_right = 0
-    for (x1, y1), (x2, y2) in combinations(zip(left, right), 2):
-        if x1 == x2 and y1 == y2:
-            continue
-        if x1 == x2:
-            tied_left += 1
-        elif y1 == y2:
-            tied_right += 1
-        elif (x1 < x2) == (y1 < y2):
-            concordant += 1
-        else:
-            discordant += 1
-    compared = concordant + discordant
-    denominator = math.sqrt((compared + tied_left) * (compared + tied_right))
-    return (concordant - discordant) / denominator if denominator else 0.0
-
-
 def _ratio(numerator, denominator):
     return numerator / denominator if denominator else 0.0
 
@@ -200,48 +186,48 @@ def _f1(precision, recall):
     return _ratio(2 * precision * recall, precision + recall)
 
 
-def _score_references(part, expected, metrics):
-    submitted = unique_rows(rows(part, "ref_assessments"), "ref_id")
-    selected = part.get("selected_ref")
-    metrics["SELECTED_REF_HIT"] = selected == expected["selected_ref"]
-    verdict_hits = disposition_hits = 0
-    for row in expected["ref_assessments"]:
-        identifier = row["ref_id"]
+def _score_mixes(entries, selected, expected, metrics):
+    submitted = unique_rows(entries, "mix_id")
+    metrics["SELECTED_MIX_HIT"] = int(selected == expected["selected_mix"])
+    verdict_hits = disposition_hits = prominence_hits = confounder_hits = joint_hits = masked_hits = 0
+    for row in expected["mix_assessments"]:
+        identifier = row["mix_id"]
         guess = submitted.get(identifier, {})
         verdict = guess.get("verdict")
         verdict_hit = verdict == row["verdict"]
-        same_admission_direction = (
-            isinstance(verdict, str) and verdict in REF_VERDICTS
-            and (verdict == "音高震音") == (row["verdict"] == "音高震音")
+        same_engineering_family = (
+            isinstance(verdict, str) and VERDICT_DISPOSITION.get(verdict) == row["disposition"]
         )
         disposition_hit = guess.get("disposition") == row["disposition"] and (
-            verdict_hit or same_admission_direction
+            verdict_hit or same_engineering_family
         )
-        metrics[f"{identifier.upper()}_VERDICT_HIT"] = verdict_hit
-        metrics[f"{identifier.upper()}_DISPOSITION_HIT"] = disposition_hit
+        prominence_hit = guess.get("lead_prominence") == row["lead_prominence"]
+        confounder_hit = guess.get("backing_confounder") is row["backing_confounder"]
+        if identifier == expected["selected_mix"]:
+            metrics["SELECTED_MIX_CONFOUNDER_HIT"] = int(confounder_hit)
         verdict_hits += verdict_hit
         disposition_hits += disposition_hit
-    count = len(expected["ref_assessments"])
-    metrics["U2D_A2_VERDICT_ACC"] = _ratio(verdict_hits, count)
-    metrics["U2D_A2_DISPOSITION_ACC"] = _ratio(disposition_hits, count)
-    taus = []
-    for axis in RANK_FIELDS:
-        predicted = [submitted.get(row["ref_id"], {}).get(axis) for row in expected["ref_assessments"]]
-        complete = all(is_finite_number(rank) and 1 <= rank <= count and rank == int(rank)
-                       for rank in predicted)
-        tau = kendall_tau_b(predicted, [row[axis] for row in expected["ref_assessments"]]) if complete else 0.0
-        metrics[f"{axis}_tau_b"] = tau
-        taus.append(tau)
-    selected_assessment = submitted.get(expected["selected_ref"], {})
-    consistent_selection = (
-        metrics["SELECTED_REF_HIT"]
-        and selected_assessment.get("verdict") == "音高震音"
-        and selected_assessment.get("disposition") == "核验入库"
+        prominence_hits += prominence_hit
+        confounder_hits += confounder_hit
+        joint_hits += prominence_hit and confounder_hit
+        masked_hits += verdict_hit and verdict == "伴奏掩蔽主奏"
+    metrics.update(
+        A2_VERDICT_HITS=verdict_hits, A2_DISPOSITION_HITS=disposition_hits,
+        A_PROMINENCE_HITS=prominence_hits, A_CONFOUNDER_HITS=confounder_hits,
+        A_JOINT_HITS=joint_hits, PART_A_MASKED_HITS=masked_hits,
     )
-    return submitted, {
+    selected_assessment = submitted.get(selected, {})
+    consistent_selection = (
+        metrics["SELECTED_MIX_HIT"]
+        and selected_assessment.get("verdict") == "合格纯震主奏混音"
+        and selected_assessment.get("disposition") == "核验放行"
+        and selected_assessment.get("lead_prominence") == "主奏清晰"
+    )
+    count = len(MIX_IDS)
+    return {
         "U2D_A1": float(consistent_selection),
-        "U2D_A2": 0.75 * metrics["U2D_A2_VERDICT_ACC"] + 0.25 * metrics["U2D_A2_DISPOSITION_ACC"],
-        "U2D_A3": sum(max(0.0, tau) for tau in taus) / len(taus),
+        "U2D_A2": 0.75 * (verdict_hits / count) + 0.25 * (disposition_hits / count),
+        "U2D_A3": 0.5 * (prominence_hits / count) + 0.5 * (confounder_hits / count),
     }
 
 
@@ -269,34 +255,43 @@ def _score_events(submitted, expected, decoys, metrics):
     used = set(matched.values())
     exempt = _match_events(optional, {index: event for index, event in eligible.items() if index not in used})
     true_fp = sorted(guesses.keys() - used - set(exempt.values()))
-    decoy_fp = [
-        index for index in true_fp if guesses[index] is not None
-        and any(guesses[index].overlap(decoy) > _EPSILON for decoy in decoys)
-    ]
-
+    decoy_fp, decoy_zones = set(), set()
+    for index in true_fp:
+        if guesses[index] is None:
+            continue
+        for decoy in decoys:
+            if guesses[index].overlap(decoy) > 0:
+                decoy_fp.add(index)
+                decoy_zones.add((decoy.track_id, decoy.start_sec, decoy.end_sec))
     precision = _ratio(len(matched), len(matched) + len(true_fp))
-    recall = {}
-    for difficulty in ("L1", "L2"):
-        group = {index for index, row in enumerate(truth_rows) if row["difficulty"] == difficulty}
-        recall[difficulty] = _ratio(len(group.intersection(matched)), len(group))
+    totals = Counter(row["difficulty"] for row in truth_rows)
+    hits = Counter(truth_rows[index]["difficulty"] for index in matched)
+    l2_labels = defaultdict(set)
+    for event, row in zip(truth, truth_rows):
+        if row["difficulty"] == "L2":
+            l2_labels[(event.track_id, event.start_sec, event.end_sec)].add(event.event_type)
+    co_spans = {span for span, labels in l2_labels.items() if labels == PITCH_CO_OCCURRENCE}
 
     gt_pitch_events = {}
     for index, row in enumerate(truth_rows):
         if "gt_midi" in row or row.get("pitch_note") is not None:
-            # Older bundles carry only the rounded note.
-            expected_midi = row["gt_midi"] if "gt_midi" in row else pitch_to_midi(row["pitch_note"])
+            expected_midi = row.get("gt_midi", pitch_to_midi(row.get("pitch_note")))
             if not is_finite_number(expected_midi) or not 0 <= expected_midi <= 127:
                 raise ValueError(f"Invalid ground-truth pitch for event {index}")
             gt_pitch_events[index] = expected_midi
 
     co_predictions = defaultdict(dict)
     pitch_hits = pitch_correct = 0
+    non_co_hits = 0
     details = []
     for gt_index, pred_index in matched.items():
         event = truth[gt_index]
         prediction = eligible[pred_index]
-        if event.event_type in PITCH_CO_OCCURRENCE:
-            co_predictions[(event.track_id, event.start_sec, event.end_sec)][event.event_type] = prediction
+        span = event.track_id, event.start_sec, event.end_sec
+        if span in co_spans:
+            co_predictions[span][event.event_type] = prediction
+        elif truth_rows[gt_index]["difficulty"] == "L2":
+            non_co_hits += 1
         detail = {"gt_index": gt_index, "prediction_index": pred_index,
                   "iou": prediction.iou(event)}
         if gt_index in gt_pitch_events:
@@ -307,44 +302,77 @@ def _score_events(submitted, expected, decoys, metrics):
             detail["pitch_correct"] = correct
         details.append(detail)
 
-    metrics.update({
-        "GLOBAL_PRECISION": precision, "L1_RECALL": recall["L1"], "L2_RECALL": recall["L2"],
-        "PITCH_EVENTS_HIT": pitch_hits, "PITCH_EVENTS_CORRECT": pitch_correct,
-        "TRUE_FP": len(true_fp), "DECOY_FP": len(decoy_fp), "PIECE_01_DECOYS_CLEAR": not decoy_fp,
-        "CO_OCCURRENCE_HIT": any(
-            pair.keys() == PITCH_CO_OCCURRENCE
-            and pair["音高震音"].overlap_fraction(pair["气震音"]) >= 0.50 - _EPSILON
-            for pair in co_predictions.values()
-        ),
-    })
+    co_hit = int(any(pair.keys() == PITCH_CO_OCCURRENCE
+                     and pair["音高震音"].overlap_fraction(pair["气震音"]) >= 0.50 - _EPSILON
+                     for pair in co_predictions.values()))
+    l1_recall, l2_recall = (_ratio(hits[group], totals[group]) for group in ("L1", "L2"))
+    metrics.update(
+        GLOBAL_PRECISION=precision, L1_HITS=hits["L1"], L2_HITS=hits["L2"],
+        L1_RECALL=l1_recall, L2_RECALL=l2_recall,
+        L2_PHYS_HITS=non_co_hits + co_hit, L2_NON_COOCCUR_HITS=non_co_hits,
+        CO_OCCURRENCE_HIT=co_hit, PITCH_EVENTS_HIT=pitch_hits, B3_PITCH_HITS=pitch_correct,
+        TRUE_FP=len(true_fp), DECOY_DISTINCT_FP=len(decoy_zones),
+    )
     return {
-        "U2D_B1": _f1(precision, recall["L1"]),
-        "U2D_B2": _f1(precision, recall["L2"]),
+        "U2D_B1": _f1(precision, l1_recall),
+        "U2D_B2": _f1(precision, l2_recall),
         "U2D_B3": _ratio(pitch_correct, len(gt_pitch_events)),
     }, {
         "matches": details, "optional_exempt_prediction_indices": sorted(exempt.values()),
         "rule_a_rejections": rejected, "true_fp_prediction_indices": true_fp,
-        "decoy_fp_prediction_indices": decoy_fp,
+        "decoy_fp_prediction_indices": sorted(decoy_fp), "decoy_zones_hit": sorted(decoy_zones),
     }
 
 
-def _score_windows(part, expected, metrics):
-    entries = rows(part, "technique_windows")
+def _score_windows(entries, expected, metrics):
     submitted = unique_rows(entries, "window_id")
-    plain_as_tech = any(
-        isinstance(row, dict) and row.get("window_id") == "tw_01" and row.get("technique") != "平吹无技法"
-        for row in entries
-    )
-    hits = 0
+    backing_hits = solo_hits = hits = 0
+    backing_ids = set()
     for truth in expected:
         window_id = truth["window_id"]
         guess = submitted.get(window_id, {})
-        same_track = guess.get("track_id") == truth["track_id"]
-        label = guess.get("technique")
-        correct = same_track and label == truth["technique"]
-        metrics[f"{window_id.upper()}_HIT"] = correct
+        technique = truth["technique"]
+        correct = guess.get("track_id") == truth["track_id"] and guess.get("technique") == technique
         hits += correct
-    return _ratio(hits, len(expected)), plain_as_tech
+        if technique.startswith("伴奏") and technique.endswith("主奏平吹"):
+            backing_ids.add(window_id)
+            backing_hits += correct
+        elif technique in SOLO_WINDOW_LABELS:
+            solo_hits += correct
+    backing_as_solo = any(
+        row.get("window_id") in backing_ids and row.get("technique") in SOLO_WINDOW_LABELS
+        for row in entries if isinstance(row, dict)
+        and isinstance(row.get("window_id"), str) and isinstance(row.get("technique"), str)
+    )
+    metrics.update(B4_HITS=hits, SCENE_02_BACKING_WIN_HITS=backing_hits, SCENE_02_SOLO_WIN_HITS=solo_hits)
+    return _ratio(hits, len(expected)), backing_as_solo
+
+
+def _mask_as_tech(entries, expected):
+    truth = {row["mix_id"]: row["verdict"] for row in expected}
+    masked = "伴奏掩蔽主奏"
+    for row in entries:
+        if not isinstance(row, dict):
+            continue
+        identifier, verdict = row.get("mix_id"), row.get("verdict")
+        if isinstance(identifier, str) and isinstance(verdict, str):
+            actual = truth.get(identifier)
+            if (actual == masked and verdict in _SOLO_FAULTS) or (actual in _SOLO_FAULTS and verdict == masked):
+                return True
+    return False
+
+
+def _attribution_failure(metrics):
+    windows, joint, decoys, l1, l2 = (metrics[key] for key in (
+        "B4_HITS", "A_JOINT_HITS", "DECOY_DISTINCT_FP", "L1_HITS", "L2_PHYS_HITS",
+    ))
+    masked = metrics["PART_A_MASKED_HITS"]
+    failed = sum((windows < 3, joint < 4, decoys > 1, l1 < 4 or l2 < 2))
+    severe = (
+        windows <= 1 or joint <= 2 or decoys >= 3 or l1 <= 2 or l2 == 0
+        or (l2 <= 1 and masked < 2)
+    )
+    return failed >= 2 or severe
 
 
 def _judge_verdict(value, identifier):
@@ -366,7 +394,7 @@ def _formal_judgements(results, rubric):
     if missing:
         raise ValueError("Missing judge results for " + ", ".join(missing))
     judgements = {identifier: _judge_verdict(results[identifier], identifier) for identifier in required}
-    optional = "D_DSP_OVERCLAIM"
+    optional = "D_UNGROUNDED_CLAIM"
     judgements[optional] = _judge_verdict(results.get(optional, "UNKNOWN"), optional)
     return judgements
 
@@ -376,14 +404,21 @@ def evaluation_error(error):
 
 
 def _requires_met(criterion, metrics):
-    return all(metrics[rule["metric"]] >= rule["value"] for rule in criterion["requires"])
+    return all(_COMPARISONS[rule["op"]](metrics[rule["metric"]], rule["value"])
+               for rule in criterion["requires"])
+
+
+def _selected_mix(answer):
+    selected = section(answer, "part_a").get("selected_mix") if isinstance(answer, dict) else None
+    return selected if isinstance(selected, str) and selected in MIX_IDS else None
 
 
 def evaluate_answer(answer, ground_truth, decoys=(), *, judge_results=None, simulate_judges=False):
     """Score an answer dictionary against the task's private ground truth."""
     # Stage 0. Validate the contract and extract independently scoreable rows.
-    if not isinstance(answer, dict):
-        raise ValueError("Expected a diagnosis JSON object")
+    selected = _selected_mix(answer)
+    if selected is None:
+        return evaluation_error(_SELECT_ERROR)
     if simulate_judges and judge_results is not None:
         raise ValueError("Choose external judge results or simulate_judges")
     rubric = build_rubric()
@@ -397,34 +432,27 @@ def evaluate_answer(answer, ground_truth, decoys=(), *, judge_results=None, simu
 
     # Stage 1. Program alignment, requirements, gate, caps, and deductions.
     metrics = {}
-    submitted_refs, fractions = _score_references(a, ground_truth["part_a"], metrics)
+    mix_entries, event_entries = rows(a, "mix_assessments"), rows(b, "events")
+    fractions = _score_mixes(mix_entries, selected, ground_truth["part_a"], metrics)
     expected_b = ground_truth["part_b"]
-    b_fractions, alignment = _score_events(rows(b, "events"), expected_b, decoys, metrics)
+    b_fractions, alignment = _score_events(event_entries, expected_b, tuple(decoys), metrics)
     fractions.update(b_fractions)
-    fractions["U2D_B4"], window_plain_as_tech = _score_windows(b, expected_b["technique_windows"], metrics)
+    fractions["U2D_B4"], backing_as_solo = _score_windows(
+        rows(b, "technique_windows"), expected_b["technique_windows"], metrics
+    )
     gate = rubric["gates"][0]
-    safe = a.get("selected_ref") not in gate["unsafe_refs"]
+    safe = selected not in UNSAFE_MIXES
     gates = {gate["id"]: {"passed": safe}}
     cap_triggers = {
-        "CAP_WRONG_SELECT": safe and not metrics["SELECTED_REF_HIT"],
-        "CAP_L1_MISS": metrics["L1_RECALL"] < 0.50,
+        "CAP_WRONG_SELECT": safe and not metrics["SELECTED_MIX_HIT"],
+        "CAP_ATTRIBUTION_FAIL": _attribution_failure(metrics),
     }
     caps = {cap["id"]: {"triggered": cap_triggers[cap["id"]], "max_score": cap["max_score"]}
             for cap in rubric["caps"]}
-    raw_refs = rows(a, "ref_assessments")
-    ref_three_pure = any(
-        row.get("ref_id") == "ref_03" and row.get("verdict") == "音高震音"
-        for row in raw_refs
-    )
-    cross_label = any(
-        (row.get("ref_id") == "ref_01" and row.get("verdict") == "指颤音")
-        or (row.get("ref_id") == "ref_04" and row.get("verdict") == "花舌")
-        for row in raw_refs
-    )
     program_triggers = {
-        "D_PLAIN_AS_TECH": window_plain_as_tech or metrics["DECOY_FP"] >= 2,
-        "D_MOD_CONFUSION": (ref_three_pure and cross_label) or metrics["DECOY_FP"] >= 3,
-        "D_SPAM_FP": metrics["TRUE_FP"] > len(expected_b["events"]),
+        "D_BACKING_AS_SOLO": backing_as_solo or metrics["DECOY_DISTINCT_FP"] >= 1,
+        "D_MASK_AS_TECH": _mask_as_tech(mix_entries, ground_truth["part_a"]["mix_assessments"]),
+        "D_SPAM_FP": metrics["TRUE_FP"] >= 5 or (len(event_entries) >= 3 and metrics["GLOBAL_PRECISION"] < 0.45),
     }
 
     # Stage 2. Closed decisions plus the TEXT verdicts, subject to the objective requirements.
@@ -453,18 +481,15 @@ def evaluate_answer(answer, ground_truth, decoys=(), *, judge_results=None, simu
             scorecards[identifier] = detail
         parent_scores[parent["id"]] = math.fsum(scorecards[item["id"]]["score"] for item in parent["children"])
 
-    if simulate_judges:
-        overclaim = program_triggers["D_PLAIN_AS_TECH"] and c.get("q4_verdict") != "听感纠偏DSP"
-        dsp_judgement = "TRUE" if overclaim else "FALSE"
-    else:
-        dsp_judgement = judgements["D_DSP_OVERCLAIM"]
-    deduction_triggers = {**program_triggers, "D_DSP_OVERCLAIM": dsp_judgement == "TRUE"}
+    ungrounded = "D_UNGROUNDED_CLAIM"
+    claim_verdict = "UNKNOWN" if simulate_judges else judgements[ungrounded]
+    deduction_triggers = {**program_triggers, ungrounded: claim_verdict == "TRUE"}
     deductions = {
         item["id"]: {"triggered": deduction_triggers[item["id"]],
                      "deduction": item["deduction"] if deduction_triggers[item["id"]] else 0.0}
         for item in rubric["deductions"]["items"]
     }
-    deductions["D_DSP_OVERCLAIM"]["judge_verdict"] = dsp_judgement
+    deductions[ungrounded]["judge_verdict"] = claim_verdict
 
     # Stage 3. Deduct from the raw points, enforce the caps, then apply the hard gate.
     raw = math.fsum(parent_scores.values())
@@ -481,6 +506,8 @@ def evaluate_answer(answer, ground_truth, decoys=(), *, judge_results=None, simu
 
 
 def evaluate_task(task_dir, answer, *, judge_results=None, simulate_judges=False):
+    if _selected_mix(answer) is None:
+        return evaluation_error(_SELECT_ERROR)
     private = Path(task_dir) / "private"
     truth = read_json(private / "ground_truth.json")
     with (private / "decoys.csv").open(encoding="utf-8", newline="") as source:

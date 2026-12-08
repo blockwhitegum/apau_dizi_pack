@@ -1,6 +1,5 @@
-"""Offline, signal-only bamboo flute analysis for the classical DSP baseline."""
+"""Public-audio baselines using single-pitch tracking and carrier analysis."""
 
-import json
 from dataclasses import dataclass, fields
 from math import floor, isfinite, log2
 from pathlib import Path
@@ -9,10 +8,11 @@ import numpy as np
 import soundfile as sf
 from scipy.fft import irfft, next_fast_len, rfft
 from scipy.ndimage import median_filter, uniform_filter1d
-from scipy.signal import welch
+from scipy.signal import stft, welch
+from scipy.stats import rankdata
 
-from .audio_ops import SAMPLE_RATE, resample
-from .schemas import EVENT_TRACK, Q2_EVENT_SPANS, Q2_WINDOW_ID, REF_IDS, REF_VERDICTS, WINDOW_TRACK
+from .audio_ops import SAMPLE_RATE, masking_features, resample
+from .schemas import EVENT_TRACK, MIX_IDS, VERDICT_DISPOSITION, WINDOW_TRACK, read_json_array
 
 _F0_RATE = 10000
 _ENVELOPE_RATE = 200
@@ -69,13 +69,17 @@ def measure_pitch_note(samples, sample_rate):
     midi = 69 + 12 * log2(fundamental / 440.0)
     nearest = round(midi)
     return {
-        "pitch_note": f"{_NOTE_NAMES[nearest % 12]}{nearest // 12 - 1}",
+        "pitch_note": _midi_note(nearest),
         "f0_hz": fundamental,
         "gt_midi": midi,
         "offset_cents": round((midi - nearest) * 100, 2),
         "voiced_frames": len(voiced),
         "analysis_frames": len(pitch),
     }
+
+
+def _midi_note(midi):
+    return f"{_NOTE_NAMES[midi % 12]}{midi // 12 - 1}"
 
 
 def _correct_octave_errors(times, pitch):
@@ -216,6 +220,10 @@ class DiziAnalyzer:
             for field in fields(AcousticFeatures)
         })
 
+    def pitch_note(self, start, end):
+        span = self.samples[round(start * self.sample_rate):round(end * self.sample_rate)]
+        return measure_pitch_note(span, self.sample_rate)["pitch_note"]
+
 
 def _label(features):
     """Apply broad thresholds for modulation and pitch motion without track-specific rules."""
@@ -241,60 +249,223 @@ def _label(features):
     return None
 
 
-def _rank(values, step):
-    buckets = [round(value / step) for value in values]
-    return [1 + sum(other > bucket for other in buckets) for bucket in buckets]
+@dataclass(frozen=True)
+class CarrierFeatures:
+    acoustic: AcousticFeatures
+    backing_am: float
+    backing_glide: bool
+    harmonic_density: float
+    carrier_fraction: float
+    percussive_fraction: float
+
+    def evidence(self):
+        return (self.acoustic.evidence() + f"载波谐波密度 {self.harmonic_density:.2f}，"
+                f"主梳状谱能量比 {self.carrier_fraction:.2f}，"
+                f"非载波调制峰 {self.backing_am:.1f} Hz。")
 
 
-def _reference_assessments(input_dir):
-    features = [DiziAnalyzer.from_wav(input_dir / f"{track}.wav").reference_features()
-                for track in REF_IDS]
-    verdicts = []
-    rates = []
-    for f in features:
-        label = _label(f)
-        if label not in REF_VERDICTS:
-            label = "连续滑音" if f.f0_cent_span >= 70 else "音高震音"
-        verdicts.append(label)
-        rates.append({
-            "花舌": f.am_peak_hz, "指颤音": f.fm_peak_hz, "音高震音": f.fm_peak_hz,
-            "复合震音": f.fm_peak_hz,
-        }.get(label, 0.0))
-    modulation = _rank(rates, step=1.5)
-    excursions = _rank([f.f0_cent_span for f in features], step=35)
-    assessments = [
-        {
-            "ref_id": track, "verdict": verdict,
-            "disposition": {"音高震音": "核验入库", "复合震音": "拆分复合标注"}
-            .get(verdict, "重分大类入库"),
-            "modulation_rate_rank": mod_rank, "pitch_excursion_rank": pitch_rank,
-            "evidence": f.evidence(),
-        }
-        for track, verdict, mod_rank, pitch_rank, f in zip(
-            REF_IDS, verdicts, modulation, excursions, features
+_CARRIER_RATE = 24000
+_CARRIER_HZ = 100
+_SUB_BANDS = (500, 750, 1100, 1600, 2400, 3500, 5200, 8000)
+
+
+def _continuous_path(scores):
+    """Track a harmonic-comb candidate with inexpensive local motion and note resets."""
+    bins, frames_count = scores.shape
+    previous = scores[:, 0]
+    parents = np.empty(scores.shape, dtype=np.int16)
+    ids = np.arange(bins)
+    neighbors = np.clip(ids + np.arange(-3, 4)[:, None], 0, bins - 1)
+    costs = 0.14 * np.abs(np.arange(-3, 4))[:, None]
+    for index in range(1, frames_count):
+        local = previous[neighbors] - costs
+        offset = np.argmax(local, axis=0)
+        scores_local = local[offset, ids]
+        jump = np.argmax(previous)
+        use_jump = previous[jump] - 0.8 > scores_local
+        parents[:, index] = np.where(use_jump, jump, neighbors[offset, ids])
+        previous = scores[:, index] + np.where(use_jump, previous[jump] - 0.8, scores_local)
+    path = np.empty(frames_count, dtype=int)
+    path[-1] = np.argmax(previous)
+    for index in range(frames_count - 1, 0, -1):
+        path[index - 1] = parents[path[index], index]
+    return path
+
+
+def _carrier_tracks(hz, magnitude):
+    """Use HPSS and a >900 Hz comb to estimate dominant and competing tracks."""
+    horizontal = median_filter(magnitude, size=(1, 21))
+    vertical = median_filter(magnitude, size=(15, 1))
+    power = magnitude ** 2
+    harmonic_power = power * horizontal ** 2 / np.maximum(horizontal ** 2 + vertical ** 2, 1e-20)
+    bin_hz = hz[1]
+    midi = np.arange(57, 100, 1 / 6)
+    fundamentals = 440 * np.exp2((midi - 69) / 12)
+    partials = fundamentals[:, None] * np.arange(1, 13)
+    valid = (partials >= 900) & (partials < _SUB_BANDS[-1])
+    bins = np.minimum(np.rint(partials / bin_hz).astype(int), len(hz) - 2)
+    peaks = np.maximum.reduce([harmonic_power[np.maximum(0, bins + off)] for off in (-1, 0, 1)])
+    neighborhood = uniform_filter1d(harmonic_power, size=11, axis=0)[bins]
+    local_peaks = np.maximum(0, peaks - neighborhood)
+    # Suppress subharmonic combs with many unfilled tooth positions.
+    energy = np.maximum(np.max(harmonic_power, axis=0), 1e-12)
+    support = np.sqrt(local_peaks / energy)
+    weight = valid / np.sqrt(np.arange(1, 13))[None, :]
+    comb = np.sum(support * weight[..., None], axis=1) / np.sqrt(weight.sum(axis=1, keepdims=True))
+    path = _continuous_path(comb)
+    columns = np.arange(len(path))
+    # The fundamental may sit below the high-pass region. Include its bin
+    # when projecting the tracked carrier back onto the full spectrogram.
+    distances = np.abs(hz[:, None] / fundamentals[path] - np.rint(hz[:, None] / fundamentals[path]))
+    bound = 1.6 * bin_hz / fundamentals[path] + 0.012 * hz[:, None] / fundamentals[path]
+    carrier_mask = (distances <= bound) & (hz[:, None] >= 0.85 * fundamentals[path])
+    carrier = harmonic_power * carrier_mask
+    rest = np.maximum(power - carrier, 0.0)
+    density = ((support[path, :, columns] > 0.12) * valid[path]).sum(axis=1) / valid[path].sum(axis=1)
+    residual_score = np.where(np.abs(midi[:, None] - midi[path]) >= 1, comb, -1)
+    competitor = _continuous_path(residual_score)
+    return (
+        midi[path], midi[competitor], comb[path, columns], density, carrier, rest,
+        (power - harmonic_power).sum(axis=0) / np.maximum(power.sum(axis=0), 1e-20),
+    )
+
+
+def _band_envelopes(hz, spectral_power):
+    return np.array([np.sqrt(spectral_power[(hz >= low) & (hz < high)].sum(axis=0))
+                     for low, high in zip(_SUB_BANDS, _SUB_BANDS[1:])])
+
+
+def _sub_band_modulation(bands, lower, upper):
+    """Rank detrended modulation FFT peaks across 0.5–8 kHz carrier bands."""
+    if bands.shape[1] < 28:
+        return 0.0, 0.0, 0.0
+    frequency, energy = welch(bands, fs=_CARRIER_HZ, nperseg=min(bands.shape[1], 128),
+                              detrend="linear", axis=1)
+    chosen = (frequency >= lower) & (frequency <= upper)
+    power = energy[:, chosen]
+    shares = power / np.maximum(energy.sum(axis=1, keepdims=True), 1e-20)
+    weight = np.sqrt(np.mean(bands ** 2, axis=1))
+    weight /= max(weight.sum(), 1e-20)
+    pooled = np.sum(shares * weight[:, None], axis=0)
+    peak = int(np.argmax(pooled))
+    pulse = float(pooled[max(0, peak - 1):peak + 2].sum())
+    concentration = pulse / max(float(pooled.sum()), 1e-20)
+    quiet, loud = np.percentile(np.sum(bands, axis=0), [10, 90])
+    depth = float((loud - quiet) / max(loud + quiet, 1e-20))
+    return float(frequency[chosen][peak]), concentration, depth
+
+
+class CarrierAnalyzer(DiziAnalyzer):
+    """Track competing harmonic carriers and test attribution with timbre proxies."""
+
+    def __init__(self, samples, sample_rate):
+        self.samples = samples
+        self.sample_rate = sample_rate
+        self.duration = len(samples) / sample_rate
+        samples = resample(samples, sample_rate, _CARRIER_RATE)
+        hop = _CARRIER_RATE // _CARRIER_HZ
+        hz, self.times, spectrum = stft(samples, fs=_CARRIER_RATE, nperseg=4 * hop,
+                                       noverlap=3 * hop, nfft=2048)
+        midi, self.competitor, self.salience, self.density, carrier, rest, self.percussive = (
+            _carrier_tracks(hz, np.abs(spectrum).astype(np.float32))
         )
-    ]
-    # Prefer periodic FM with a small pitch excursion and a shallow envelope.
-    def purity(index):
-        f = features[index]
-        return (verdicts[index] == "音高震音",
-                f.fm_concentration * min(1.0, f.f0_cent_span / 25)
-                * (1 - f.am_depth) / (1 + f.f0_cent_span / 120))
+        self.carrier_bands = _band_envelopes(hz, carrier)
+        self.backing_bands = _band_envelopes(hz, rest)
+        carrier_power = carrier.sum(axis=0)
+        self.carrier_fraction = carrier_power / np.maximum(carrier_power + rest.sum(axis=0), 1e-20)
+        self.air = rest[hz > 4000].sum(axis=0) / np.maximum(rest.sum(axis=0) + carrier_power, 1e-20)
+        # Framewise evidence favors a bright sparse carrier with room for the
+        # flute's breath noise. Dense sustained spectra lower that confidence.
+        quality = self.salience * (0.6 + self.carrier_fraction)
+        self.midi = np.where(quality >= max(0.10, 0.23 * np.percentile(quality, 90)), midi, np.nan)
 
-    selected = max(range(len(REF_IDS)), key=purity)
-    benchmark = features[selected]
-    similar_fm = [
-        (row, feature) for index, (row, feature) in enumerate(zip(assessments, features))
-        if index != selected and row["verdict"] in {"音高震音", "复合震音"}
-        and abs(feature.fm_peak_hz - benchmark.fm_peak_hz) <= 2
-        and feature.am_depth > benchmark.am_depth
-    ]
-    comparison = max(similar_fm, key=lambda pair: pair[1].am_depth, default=None)
-    disposition = comparison[0]["disposition"] if comparison else "重分大类入库"
-    return REF_IDS[selected], assessments, disposition
+    def features(self, start=0.0, end=None):
+        end = self.duration if end is None else end
+        window = (self.times >= start) & (self.times < end)
+        midi = self.midi[window]
+        voiced = np.isfinite(midi)
+        am, concentration, depth = _sub_band_modulation(self.carrier_bands[:, window], 3, 45)
+        support_am, support_strength, support_depth = _sub_band_modulation(
+            self.backing_bands[:, window], 8, 45
+        )
+        span = dev = slope = steps = fm = fm_strength = 0.0
+        if voiced.sum() >= 3:
+            time = self.times[window]
+            cents = midi[voiced] * 100.0
+            lo, hi = np.percentile(cents, [5, 95])
+            span, dev = float(hi - lo), float(np.std(cents))
+            slope = float(np.polyfit(time[voiced], cents, 1)[0])
+            steps = float(np.mean(np.abs(np.diff(cents)) >= 55))
+            fm, fm_strength = _modulation(np.interp(time, time[voiced], cents), _CARRIER_HZ, 3, 15)
+        sample_slice = self.samples[round(start * self.sample_rate):round(end * self.sample_rate)]
+        residual = self.competitor[window]
+        moves = np.diff(median_filter(residual, size=5)) if len(residual) >= 5 else np.empty(0)
+        # Score gradual motion spread over adjacent frames, with direction consistency.
+        glide_motion = uniform_filter1d(np.clip(moves, -0.32, 0.32), 19) if len(moves) else moves
+        backing_glide = bool(len(glide_motion) and np.max(np.abs(glide_motion)) * 19 >= 2)
+        return CarrierFeatures(
+            AcousticFeatures(float(np.sqrt(np.mean(sample_slice ** 2))), depth, am, concentration,
+                             span, dev, slope, steps, fm, fm_strength, float(np.mean(voiced)),
+                             float(np.mean(self.air[window]))),
+            support_am if support_strength >= 0.30 and support_depth >= 0.17 else 0.0,
+            backing_glide, float(np.mean(self.density[window])), float(np.mean(self.carrier_fraction[window])),
+            float(np.mean(self.percussive[window])),
+        )
+
+    def pitch_note(self, start, end):
+        midi = self.midi[(self.times >= start) & (self.times < end)]
+        steady = midi[np.isfinite(midi)]
+        if len(steady) < 3:
+            raise ValueError("Too few carrier frames to infer an octave")
+        return _midi_note(round(float(np.median(steady))))
 
 
-def _locate_events(analyzer, *, window_sec, hop_sec):
+def _purity(f):
+    return (f.fm_concentration * min(1, f.f0_cent_span / 25)
+            * (1 - min(f.am_depth, 1)) / (1 + f.f0_cent_span / 120))
+
+
+def _mix_assessments(input_dir, analyzer_class):
+    analyzers = [analyzer_class.from_wav(input_dir / f"{track}.wav") for track in MIX_IDS]
+    carrier = analyzer_class is CarrierAnalyzer
+    proxy = [analyzer.features() if carrier else analyzer.reference_features() for analyzer in analyzers]
+    acoustics = [p.acoustic for p in proxy] if carrier else proxy
+    labels = [_label(f) for f in acoustics]
+    if carrier:
+        summary = [masking_features(a.samples) for a in analyzers]
+        ranks = {key: rankdata([row[key] for row in summary]) / len(summary) for key in summary[0]}
+        # Low-end strength and dense partials argue for covering accompaniment.
+        # Weight segmentation and source-model confidence above any single proxy.
+        bias = (ranks["below_400_hz"] + ranks["spectral_flatness"] + ranks["crest_factor"]
+                + 1 - ranks["tilt_above_2500_below_1000"] + 1 - ranks["spectral_bandwidth"]) / 5
+        prominence = [p.carrier_fraction - 0.19 * p.harmonic_density
+                      - 0.12 * p.percussive_fraction - 0.20 * vote for p, vote in zip(proxy, bias)]
+        masked = [confidence < 0.25 for confidence in prominence]
+        confounds = [p.backing_am >= 8 or p.backing_glide for p in proxy]
+    else:
+        prominence = [f.voiced_fraction - 0.25 * f.am_depth for f in acoustics]
+        masked = [confidence < 0.53 for confidence in prominence]
+        confounds = [f.am_peak_hz >= 8 and f.am_concentration >= 0.38 and f.am_depth >= 0.22 for f in acoustics]
+    selected = max(range(len(MIX_IDS)), key=lambda i: (
+        not masked[i] and labels[i] == "音高震音",
+        _purity(acoustics[i]) + 0.10 * prominence[i],
+    ))
+    faults = {
+        "花舌": "主奏花舌混入", "指颤音": "主奏指颤混入",
+        "复合震音": "主奏复合气震", "气震音": "主奏复合气震",
+    }
+    rows = []
+    for i, track in enumerate(MIX_IDS):
+        verdict = "合格纯震主奏混音" if i == selected else (
+            "伴奏掩蔽主奏" if masked[i] else faults.get(labels[i], "主奏滑历音无震音")
+        )
+        rows.append({"mix_id": track, "verdict": verdict, "disposition": VERDICT_DISPOSITION[verdict],
+                     "lead_prominence": "伴奏掩蔽" if masked[i] else "主奏清晰",
+                     "backing_confounder": bool(confounds[i]), "evidence": proxy[i].evidence()})
+    return MIX_IDS[selected], rows
+
+
+def _locate_events(analyzer, *, window_sec, hop_sec, classify):
     """Classify overlapping analysis windows and assign each one its central hop."""
     count = max(1, floor((analyzer.duration - window_sec) / hop_sec + 1e-9) + 1)
     margin = (window_sec - hop_sec) / 2
@@ -306,7 +477,7 @@ def _locate_events(analyzer, *, window_sec, hop_sec):
         start = round(index * hop_sec + margin, 9) if index else 0.0
         end = round((index + 1) * hop_sec + margin, 9) if index + 1 < count else analyzer.duration
         feature = analyzer.features(window_start, window_end)
-        label = _label(feature)
+        label = classify(feature)
         if label is None:
             continue
         if label == "复合震音":
@@ -322,46 +493,74 @@ def _locate_events(analyzer, *, window_sec, hop_sec):
     for event in events:
         start, end = event["start_sec"], event["end_sec"]
         if end - start >= 0.70 - 1e-9 and event["event_type"] in {"音高震音", "花舌"}:
-            samples = analyzer.samples[round(start * analyzer.sample_rate):round(end * analyzer.sample_rate)]
             try:
-                event["pitch_note"] = measure_pitch_note(samples, analyzer.sample_rate)["pitch_note"]
+                event["pitch_note"] = analyzer.pitch_note(start, end)
             except ValueError:
                 pass
     return events, observed_compound
 
 
-def run_dizi_dsp_baseline(task_dir, *, window_sec=0.80, hop_sec=0.40):
-    """Produce a diagnosis from the eight public WAVs and the public window times."""
+def _carrier_label(feature):
+    f = feature.acoustic
+    attribution = feature.carrier_fraction - 0.24 * feature.harmonic_density
+    return _label(f) if attribution >= 0.14 else None
+
+
+def _window_label(feature, classify):
+    label = classify(feature)
+    if isinstance(feature, CarrierFeatures):
+        # Competing membrane/reed/bow signatures are inferred from the comb's
+        # density and residual modulation, with window order ignored.
+        clear_solo = feature.carrier_fraction - 0.18 * feature.harmonic_density >= 0.32
+        if not clear_solo and feature.backing_am >= 18:
+            return "伴奏花舌_主奏平吹"
+        if not clear_solo and feature.backing_glide:
+            return "伴奏滑音_主奏平吹"
+        if feature.carrier_fraction < 0.20:
+            return "伴奏掩蔽主奏"
+    return {
+        "花舌": "主奏花舌_伴奏平稳", "连续滑音": "主奏滑音_伴奏平稳",
+        "快速历音": "主奏滑音_伴奏平稳", "气震音": "主奏气震_伴奏平稳",
+        "复合震音": "主奏气震_伴奏平稳",
+    }.get(label, "双声部均平稳")
+
+
+def _run_signal_baseline(task_dir, analyzer_class, classify, *, window_sec, hop_sec):
     if not isfinite(window_sec) or not 0 < hop_sec <= window_sec:
         raise ValueError("Expected finite durations with 0 < hop_sec <= window_sec")
     input_dir = Path(task_dir) / "input"
-    selected, assessments, comparison_disposition = _reference_assessments(input_dir)
-    event_audio = DiziAnalyzer.from_wav(input_dir / f"{EVENT_TRACK}.wav")
-    events, observed_compound = _locate_events(event_audio, window_sec=window_sec, hop_sec=hop_sec)
-    window_audio = DiziAnalyzer.from_wav(input_dir / f"{WINDOW_TRACK}.wav")
+    selected, assessments = _mix_assessments(input_dir, analyzer_class)
+    event_audio = analyzer_class.from_wav(input_dir / f"{EVENT_TRACK}.wav")
+    events, observed_compound = _locate_events(event_audio, window_sec=window_sec, hop_sec=hop_sec, classify=classify)
+    window_audio = analyzer_class.from_wav(input_dir / f"{WINDOW_TRACK}.wav")
     windows = []
-    public_windows = json.loads((input_dir / "technique_windows.json").read_text(encoding="utf-8"))
+    public_windows = read_json_array(input_dir / "technique_windows.json")
     for window in public_windows:
         feature = window_audio.features(window["start_sec"], window["end_sec"])
-        label = _label(feature)
-        if label == "复合震音":
-            label = "音高震音"
         windows.append({"track_id": window["track_id"], "window_id": window["window_id"],
-                        "technique": label or "平吹无技法",
+                        "technique": _window_label(feature, classify),
                         "dsp_trap_note": feature.evidence()})
 
-    q2_alarm = any(_label(event_audio.features(start, end)) for start, end in Q2_EVENT_SPANS) or any(
-        row["window_id"] == Q2_WINDOW_ID and row["technique"] != "平吹无技法" for row in windows
-    )
-    ref_verdicts = {row["verdict"] for row in assessments}
+    detected_backing = any(row["technique"].endswith("_主奏平吹") for row in windows)
+    masked = any(row["verdict"] == "伴奏掩蔽主奏" for row in assessments)
     return {
-        "part_a": {"selected_ref": selected, "ref_assessments": assessments},
+        "part_a": {"selected_mix": selected, "mix_assessments": assessments},
         "part_b": {"events": events, "technique_windows": windows},
         "part_c_decisions": {
-            "q1_verdict": comparison_disposition,
-            "q2_verdict": "标为演奏技法" if q2_alarm else "确认无技法",
-            "q3_verdict": "重分大类入库" if {"花舌", "指颤音"} <= ref_verdicts else "核验入库",
-            "q4_verdict": "听感纠偏DSP" if observed_compound else "以DSP为准",
+            "q1_verdict": "核验放行",
+            "q2_verdict": "确认伴奏干扰_主奏无技法" if detected_backing else "标为主奏技法",
+            "q3_verdict": "调整混音比例重混" if masked else "退回重选主奏轨",
+            "q4_verdict": "听感流分离纠偏DSP" if detected_backing or observed_compound else "以单音DSP为准",
             "q5_verdict": "双轨并标保留" if observed_compound else "强行单选删除",
         },
     }
+
+
+def run_dizi_dsp_baseline(task_dir, *, window_sec=0.80, hop_sec=0.40):
+    """Analyze the public mixture as a single AM/FM trajectory."""
+    return _run_signal_baseline(task_dir, DiziAnalyzer, _label, window_sec=window_sec, hop_sec=hop_sec)
+
+
+def run_carrier_attack(task_dir):
+    """Attack voice attribution with HPSS, multiband modulation and tracked harmonic combs."""
+    return _run_signal_baseline(task_dir, CarrierAnalyzer, _carrier_label, window_sec=0.70, hop_sec=0.20)

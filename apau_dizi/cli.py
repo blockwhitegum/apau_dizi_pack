@@ -12,14 +12,19 @@ from .build_u2_task import build_task
 from .eval_u2 import evaluate_task, evaluation_error
 from .fetch_cbf import fetch_assets
 from .schemas import build_rubric, load_answer, read_json, write_json
+from .u2_spec import CBF, CTIS, ERHU
 
 _DEFAULT_SOURCE = Path("staging_cbf")
+_DEFAULT_CTIS = Path("staging_ctis")
+_DEFAULT_ERHU = Path("staging_erhupt")
 _DEFAULT_TASK = Path("u2_dizi_qa")
 
 
 def _build(args):
-    audio = build_task(args.source_root, args.task_dir)
+    audio = build_task(args.source_root, args.task_dir, ctis_root=args.ctis_root, erhu_root=args.erhu_root)
     print(f"Built {args.task_dir} with {len(audio['tracks'])} WAVs, {audio['total_duration_sec']:.2f} s total.")
+    print("Part A masking AUCs " + ", ".join(f"{name}={value:.3f}" for name, value in audio["masking_auc"].items()))
+    print(f"Scene 01 minimum required-event LBR {audio['scene_01_min_local_lbr_db']:+.3f} dB")
     return 0
 
 
@@ -41,12 +46,10 @@ def _check(args):
 def _eval(args):
     try:
         judges = read_json(args.judge_results) if args.judge_results else None
+        answer = load_answer(args.answer)
+        result = evaluate_task(args.task_dir, answer, judge_results=judges, simulate_judges=args.simulate_judges)
     except (OSError, ValueError) as exc:
         result = evaluation_error(exc)
-    else:
-        result = evaluate_task(
-            args.task_dir, load_answer(args.answer), judge_results=judges, simulate_judges=args.simulate_judges
-        )
     _output(result, args.output)
     return 2 if result["status"] == "EVAL_ERROR" else 0
 
@@ -72,8 +75,13 @@ def _dump(args):
 
 
 def _fetch(args):
-    paths = fetch_assets(args.source_root)
-    print(f"Verified {len(paths)} archive members in {args.source_root}.")
+    verified = fetch_assets(
+        args.source_root, ctis_root=args.ctis_root, erhu_root=args.erhu_root,
+        archives={CBF: args.cbf_archive, CTIS: args.ctis_archive, ERHU: args.erhu_archive},
+        verify_only=args.verify_only,
+    )
+    for corpus, paths in verified.items():
+        print(f"Verified {len(paths)} {corpus} archive members.")
     return 0
 
 
@@ -81,8 +89,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="apau_dizi", description="APAU U2-Dizi benchmark")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    build = commands.add_parser("build-task", help="build the task from staged CBFdataset assets")
+    build = commands.add_parser("build-task", help="build the task from the three staged studio corpora")
     build.add_argument("--source-root", type=Path, default=_DEFAULT_SOURCE)
+    build.add_argument("--ctis-root", type=Path, default=_DEFAULT_CTIS)
+    build.add_argument("--erhu-root", type=Path, default=_DEFAULT_ERHU)
     build.add_argument("--task-dir", type=Path, default=_DEFAULT_TASK)
     build.set_defaults(action=_build)
 
@@ -99,7 +109,7 @@ def main(argv=None):
     judge_mode.add_argument("--simulate-judges", action="store_true", help="use offline closed-decision proxies")
     evaluate.set_defaults(action=_eval)
 
-    verify = commands.add_parser("verify-baselines", help="check the five baselines and the sliding DSP stress test")
+    verify = commands.add_parser("verify-baselines", help="check the seven v2.1 baseline thresholds")
     verify.add_argument("--task-dir", type=Path, default=_DEFAULT_TASK)
     verify.add_argument("--work-dir", type=Path, default=Path("work_real_baselines"))
     verify.add_argument("--report-md", type=Path)
@@ -109,8 +119,14 @@ def main(argv=None):
     dump.add_argument("--output", type=Path)
     dump.set_defaults(action=_dump)
 
-    fetch = commands.add_parser("fetch-assets", help="fetch the selected Zenodo ZIP members")
+    fetch = commands.add_parser("fetch-assets", help="fetch and CRC-check the three corpora's selected ZIP members")
     fetch.add_argument("--source-root", type=Path, default=_DEFAULT_SOURCE)
+    fetch.add_argument("--ctis-root", type=Path, default=_DEFAULT_CTIS)
+    fetch.add_argument("--erhu-root", type=Path, default=_DEFAULT_ERHU)
+    fetch.add_argument("--cbf-archive", type=Path)
+    fetch.add_argument("--ctis-archive", type=Path)
+    fetch.add_argument("--erhu-archive", type=Path)
+    fetch.add_argument("--verify-only", action="store_true", help="check staged CRC32 and size without extracting")
     fetch.set_defaults(action=_fetch)
 
     args = parser.parse_args(argv)

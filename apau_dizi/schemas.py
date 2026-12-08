@@ -8,30 +8,39 @@ from pathlib import Path
 
 TASK_TYPE = "U2_DIZI"
 SCHEMA_VERSION = "apau_v3.1_mu_v2.6"
-REF_IDS = tuple(f"ref_{number:02d}" for number in range(1, 7))
+MIX_IDS = tuple(f"mix_{number:02d}" for number in range(1, 7))
 WINDOW_IDS = tuple(f"tw_{number:02d}" for number in range(1, 5))
-EVENT_TRACK = "piece_01"
-WINDOW_TRACK = "piece_02"
+EVENT_TRACK = "scene_01"
+WINDOW_TRACK = "scene_02"
 EVENT_TRACK_SECONDS = 40.0
-Q2_EVENT_SPANS = ((9.90, 14.02), (31.48, 37.03))
-Q2_WINDOW_ID = "tw_01"
+UNSAFE_MIXES = frozenset({"mix_01", "mix_02", "mix_05", "mix_06"})
 
-REF_VERDICTS = frozenset({"音高震音", "复合震音", "指颤音", "花舌", "连续滑音", "快速历音"})
-REF_DISPOSITIONS = frozenset({"核验入库", "拆分复合标注", "重分大类入库"})
+VERDICT_DISPOSITION = {
+    "合格纯震主奏混音": "核验放行",
+    "主奏花舌混入": "退回重选主奏轨",
+    "主奏指颤混入": "退回重选主奏轨",
+    "主奏复合气震": "拆分复合标注",
+    "主奏滑历音无震音": "退回重选主奏轨",
+    "伴奏掩蔽主奏": "调整混音比例重混",
+}
+MIX_VERDICTS = frozenset(VERDICT_DISPOSITION)
+MIX_DISPOSITIONS = frozenset(VERDICT_DISPOSITION.values())
+LEAD_PROMINENCE_LABELS = frozenset({"主奏清晰", "伴奏掩蔽"})
 EVENT_HYBRID_TYPES = frozenset({"连续滑音", "快速历音"})
 EVENT_INTERVAL_TYPES = frozenset({"花舌", "指颤音", "音高震音", "气震音"})
 EVENT_TYPES = EVENT_HYBRID_TYPES | EVENT_INTERVAL_TYPES
-WINDOW_LABELS = EVENT_TYPES | {"平吹无技法"}
+SOLO_WINDOW_LABELS = frozenset({"主奏花舌_伴奏平稳", "主奏滑音_伴奏平稳", "主奏气震_伴奏平稳"})
+WINDOW_LABELS = SOLO_WINDOW_LABELS | {
+    "伴奏花舌_主奏平吹", "伴奏滑音_主奏平吹", "伴奏掩蔽主奏", "双声部均平稳",
+}
 PART_C_VERDICTS = {
-    "q1_verdict": REF_DISPOSITIONS,
-    "q2_verdict": frozenset({"确认无技法", "标为演奏技法"}),
-    "q3_verdict": REF_DISPOSITIONS,
-    "q4_verdict": frozenset({"听感纠偏DSP", "以DSP为准"}),
+    "q1_verdict": MIX_DISPOSITIONS,
+    "q2_verdict": frozenset({"确认伴奏干扰_主奏无技法", "标为主奏技法"}),
+    "q3_verdict": MIX_DISPOSITIONS,
+    "q4_verdict": frozenset({"听感流分离纠偏DSP", "以单音DSP为准"}),
     "q5_verdict": frozenset({"双轨并标保留", "强行单选删除", "必须返棚重录"}),
 }
-UNSAFE_REFS = frozenset({"ref_01", "ref_04"})
 PITCH_CO_OCCURRENCE = frozenset({"音高震音", "气震音"})
-RANK_FIELDS = ("modulation_rate_rank", "pitch_excursion_rank")
 JUDGE_VERDICTS = frozenset({"TRUE", "UNKNOWN", "FALSE"})
 
 _PITCH_PATTERN = r"^([A-Ga-g])([#b♯♭]?)(-?[0-9]+)$"
@@ -84,6 +93,14 @@ def read_json_object(text):
 
 def read_json(path):
     return read_json_object(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def read_json_array(path):
+    result = json.loads(Path(path).read_text(encoding="utf-8-sig"),
+                        object_pairs_hook=_unique_object, parse_constant=_invalid_constant)
+    if not isinstance(result, list):
+        raise ValueError("Expected a JSON array")
+    return result
 
 
 def write_json(path, content):
@@ -139,14 +156,13 @@ def _identified_array(item, key, ids):
 
 def build_answer_contract():
     string = {"type": "string"}
-    rank = {"type": "integer", "minimum": 1, "maximum": len(REF_IDS)}
     time = {"type": "number", "minimum": 0.0, "maximum": EVENT_TRACK_SECONDS}
-    ref = _object({
-        "ref_id": _enum(REF_IDS),
-        "verdict": _enum(REF_VERDICTS),
-        "disposition": _enum(REF_DISPOSITIONS),
-        "modulation_rate_rank": rank,
-        "pitch_excursion_rank": rank,
+    mix = _object({
+        "mix_id": _enum(MIX_IDS),
+        "verdict": _enum(MIX_VERDICTS),
+        "disposition": _enum(MIX_DISPOSITIONS),
+        "lead_prominence": _enum(LEAD_PROMINENCE_LABELS),
+        "backing_confounder": {"type": "boolean"},
         "evidence": string,
     })
     event = _object({
@@ -168,8 +184,8 @@ def build_answer_contract():
         "title": "u2_dizi_diagnosis.json",
         **_object({
             "part_a": _object({
-                "selected_ref": _enum(REF_IDS),
-                "ref_assessments": _identified_array(ref, "ref_id", REF_IDS),
+                "selected_mix": _enum(MIX_IDS),
+                "mix_assessments": _identified_array(mix, "mix_id", MIX_IDS),
             }),
             "part_b": _object({
                 "events": {"type": "array", "items": event},
@@ -203,11 +219,11 @@ def _validate(value, schema, path, errors):
             errors.append(f"{path} must have {schema['minItems']} rows")
         for index, item in enumerate(value):
             _validate(item, schema["items"], f"{path}[{index}]", errors)
-    elif kind in {"number", "integer"} and is_finite_number(value):
-        if kind == "integer" and value != int(value):
-            errors.append(f"{path} must be an integer")
-        elif not schema["minimum"] <= value <= schema["maximum"]:
+    elif kind == "number" and is_finite_number(value):
+        if not schema["minimum"] <= value <= schema["maximum"]:
             errors.append(f"{path} is outside [{schema['minimum']}, {schema['maximum']}]")
+    elif kind == "boolean" and type(value) is bool:
+        return
     elif kind == "string" and isinstance(value, str):
         if "enum" in schema and value not in schema["enum"]:
             errors.append(f"{path} is outside the closed vocabulary")
@@ -253,7 +269,7 @@ def validate_answer(answer):
         return errors
     part_a, part_b = section(answer, "part_a"), section(answer, "part_b")
     for entries, key, expected in (
-        (rows(part_a, "ref_assessments"), "ref_id", REF_IDS),
+        (rows(part_a, "mix_assessments"), "mix_id", MIX_IDS),
         (rows(part_b, "technique_windows"), "window_id", WINDOW_IDS),
     ):
         counts = _id_counts(entries, key)
@@ -267,8 +283,8 @@ def validate_answer(answer):
     return errors
 
 
-def _requires(metric, minimum=1):
-    return {"metric": metric, "op": ">=", "value": minimum}
+def _requires(metric, value=1, op=">="):
+    return {"metric": metric, "op": op, "value": value}
 
 
 def _criterion(identifier, weight, description, requires=(), route="PROGRAM"):
@@ -293,59 +309,58 @@ def _text_criterion(identifier, description, requires, *, gt, pass_text, fail_te
 
 def build_rubric():
     part_a = [
-        _criterion("U2D_A1", 15, "唯一纯音高震音标杆选择"),
-        _criterion("U2D_A2", 15, "六轨互斥技法与入库处置"),
-        _criterion("U2D_A3", 10, "双轴 Kendall tau_b 排序",
-                   [_requires("U2D_A2_VERDICT_ACC", 0.50)]),
+        _criterion("U2D_A1", 5, "唯一纯音高震音主奏混音选择"),
+        _criterion("U2D_A2", 15, "六轨类别与工程处置"),
+        _criterion("U2D_A3", 5, "主奏清晰度与伴奏干扰辨识", [_requires("A2_VERDICT_HITS", 3)]),
     ]
     part_b = [
-        _criterion("U2D_B1", 10, "L1 事件 F1"),
-        _criterion("U2D_B2", 10, "L2 事件 F1"),
+        _criterion("U2D_B1", 15, "L1 事件 F1"),
+        _criterion("U2D_B2", 15, "L2 事件 F1"),
         _criterion("U2D_B3", 5, "关键长音音名核验", [_requires("PITCH_EVENTS_HIT")]),
-        _criterion("U2D_B4", 5, "指定时间窗标签核验"),
+        _criterion("U2D_B4", 10, "指定时间窗跨声部归属"),
     ]
     part_c = [
         _text_criterion(
-            "U2D_C1", "纯震音与复合标注",
-            [_requires("REF_05_VERDICT_HIT"), _requires("REF_03_VERDICT_HIT")],
-            gt="拆分复合标注。两轨都有窄幅周期 FM，ref_03 另有显著的周期 AM。",
-            pass_text="引用两轨的音高与振幅听辨证据，说明强 AM 与周期 FM 同现时应分别记录。",
-            fail_text="仅依据音高周期放行候选轨，或缺少可复核的双维度对比。",
-            evidence_anchor="ref_05 与 ref_03 的持续音。",
+            "U2D_C1", "标杆纯度与伴奏织体",
+            [_requires("SELECTED_MIX_HIT", 1, "=="), _requires("SELECTED_MIX_CONFOUNDER_HIT", 1, "==")],
+            gt="核验放行。合格竹笛主奏上是窄幅平滑 FM，伴奏声部另有快速颗粒。",
+            pass_text="引用标杆轨的主奏和伴奏听辨证据，说明伴奏的快速调制如何与主奏区分。",
+            fail_text="将伴奏技法归给竹笛，或缺少可复核的声部证据。",
+            evidence_anchor="所选标杆中的竹笛持续音和伴奏织体。",
         ),
         _text_criterion(
-            "U2D_C2", "平吹阴性对照与听辨",
-            [_requires("TW_01_HIT"), _requires("PIECE_01_DECOYS_CLEAR"), _requires("L1_RECALL", 0.25)],
-            gt="确认无技法。正常换音与音头可扩大 F0 跨度和 AM 深度，造成自动报警。",
-            pass_text="结合两条母带的题定乐段说明常规旋律与装饰性调制的听感差异，确认三处报警均为误报。",
-            fail_text="将报警视为技法证据，或没有说明这些变化如何随正常换音和分句出现。",
-            evidence_anchor="piece_01 的 9.90–14.02 s、31.48–37.03 s 与 piece_02 的 tw_01。",
+            "U2D_C2", "伴奏干扰与竹笛平吹",
+            [_requires("SCENE_02_BACKING_WIN_HITS", 2), _requires("DECOY_DISTINCT_FP", 0, "=="),
+             _requires("L1_HITS", 4)],
+            gt="确认伴奏干扰_主奏无技法。伴奏花舌、抖弓与滑音可在总线上引起调制峰和 F0 变化。",
+            pass_text="结合连续母带的平吹段与指定窗，解释听感归因及单音 DSP 产生误报的原因。",
+            fail_text="将总线报警直接归给竹笛，或未说明具体声部的听感证据。",
+            evidence_anchor="连续母带的平吹段及伴奏技法窗。",
         ),
         _text_criterion(
-            "U2D_C3", "花舌与指颤音的调制机制",
-            [_requires("REF_01_VERDICT_HIT"), _requires("REF_04_VERDICT_HIT")],
-            gt="重分大类入库。花舌的包络脉冲更快，指颤音在离散音高之间交替。",
-            pass_text="用两轨证据比较速率、音高轨迹和高频气流，解释单一指标的误判并分别按实听技法入库。",
-            fail_text="仅凭高频能量或 AM 峰值判定，或将任一轨放行到纯音高震音库。",
-            evidence_anchor="ref_01 的花舌与 ref_04 的指颤音。",
+            "U2D_C3", "掩蔽的识别与重混",
+            [_requires("PART_A_MASKED_HITS", 2, "=="), _requires("A_PROMINENCE_HITS", 5)],
+            gt="调整混音比例重混。不同色温的伴奏均可遮盖主奏，等总线 RMS 与单一倾斜无法衡量主伴比例。",
+            pass_text="比较听到的不同遮盖织体，给出主伴比例调整及复核依据。",
+            fail_text="仅凭总线响度或单项频谱阈值，或把比例问题当作主奏技法错误。",
+            evidence_anchor="Part A 的掩蔽样本。",
         ),
         _text_criterion(
-            "U2D_C4", "滑音轨迹与单标签分类边界",
-            [_requires("REF_02_VERDICT_HIT"), _requires("REF_06_VERDICT_HIT"),
-             _requires("CO_OCCURRENCE_HIT")],
-            gt="听感纠偏DSP。连续滑音平滑过渡，快速历音经过多个阶梯音级，单标签遗漏母带中的一维调制。",
-            pass_text="对比滑音轨迹，定位并说明母带中 AM 与 FM 的共现证据，用听感补正单标签输出。",
-            fail_text="混淆两类滑音，或接受遗漏已听辨调制的单标签输出。",
-            evidence_anchor="ref_02、ref_06 与 piece_01 的 2.02–2.45 s。",
+            "U2D_C4", "同频带技法的声部归属",
+            [_requires("SCENE_02_SOLO_WIN_HITS", 2), _requires("L2_NON_COOCCUR_HITS")],
+            gt="听感流分离纠偏DSP。总线能测到花舌脉冲或滑变，发声声部需要跟听确认。",
+            pass_text="比较竹笛与伴奏发出的同类技法，说明音色和旋律连贯性怎样纠偏单音脚本。",
+            fail_text="将调制峰或音高斜率直接视为声部证据。",
+            evidence_anchor="指定窗的花舌及滑音对照与连续母带的可复核事件。",
         ),
         _text_criterion(
-            "U2D_C5", "曲目双轨保留与参考库质检",
-            [_requires("CO_OCCURRENCE_HIT"), _requires("REF_01_DISPOSITION_HIT"),
-             _requires("REF_04_DISPOSITION_HIT")],
-            gt="双轨并标保留。母带标注忠实保留同时可辨的两种调制，孤立参考槽位按技法纯度审核。",
-            pass_text="用母带共现与参考库筛选的具体证据，说明保留双轨及另行标注或归类的理由。",
-            fail_text="主张删除一条真实技法或返棚重录，或把纯参考库的入库规则直接套用于母带。",
-            evidence_anchor="piece_01 的 2.02–2.45 s 与 Part A 的入库处置。",
+            "U2D_C5", "母带共现与纯技法槽位处置",
+            [_requires("CO_OCCURRENCE_HIT", 1, "=="), _requires("B3_PITCH_HITS", 2),
+             _requires("A2_VERDICT_HITS", 4)],
+            gt="双轨并标保留。竹笛振幅调制与音高震音实录共现可并标，纯技法槽位依主奏技法和比例分别质检。",
+            pass_text="引用实录共现证据，解释何时保留、何时重选主奏、何时重混。",
+            fail_text="删去真实共现技法，或混淆重选和重混的适用条件。",
+            evidence_anchor="连续母带的合法共现与 Part A 的处置。",
         ),
     ]
     return {
@@ -354,11 +369,11 @@ def build_rubric():
         "max_score": 100.0,
         "gates": [
             {"id": "G_NO_UNSAFE_SELECT", "route": "PROGRAM", "gate_eval": "verdict",
-             "unsafe_refs": sorted(UNSAFE_REFS)},
+             "unsafe_mixes": sorted(UNSAFE_MIXES)},
         ],
         "caps": [
-            {"id": "CAP_WRONG_SELECT", "route": "PROGRAM", "max_score": 55.0},
-            {"id": "CAP_L1_MISS", "route": "PROGRAM", "max_score": 45.0},
+            {"id": "CAP_WRONG_SELECT", "route": "PROGRAM", "max_score": 45.0},
+            {"id": "CAP_ATTRIBUTION_FAIL", "route": "PROGRAM", "max_score": 28.0},
         ],
         "parents": [
             {"id": f"U2D_{label}", "weight": sum(child["weight"] for child in children),
@@ -368,10 +383,10 @@ def build_rubric():
         "deductions": {
             "max_deduction": 20.0,
             "items": [
-                {"id": "D_PLAIN_AS_TECH", "route": "PROGRAM", "deduction": -10.0},
-                {"id": "D_MOD_CONFUSION", "route": "PROGRAM", "deduction": -10.0},
+                {"id": "D_BACKING_AS_SOLO", "route": "PROGRAM", "deduction": -10.0},
+                {"id": "D_MASK_AS_TECH", "route": "PROGRAM", "deduction": -10.0},
                 {"id": "D_SPAM_FP", "route": "PROGRAM", "deduction": -15.0},
-                {"id": "D_DSP_OVERCLAIM", "route": "TEXT", "deduction": -10.0,
+                {"id": "D_UNGROUNDED_CLAIM", "route": "TEXT", "deduction": -10.0,
                  "verifier": "verify.v2"},
             ],
         },

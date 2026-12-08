@@ -1,4 +1,6 @@
 staging_cbf/
+staging_ctis/
+staging_erhupt/
 work_real_baselines/
 __pycache__/
 *.pyc

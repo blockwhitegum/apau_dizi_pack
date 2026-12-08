@@ -7,9 +7,11 @@
       "id": "G_NO_UNSAFE_SELECT",
       "route": "PROGRAM",
       "gate_eval": "verdict",
-      "unsafe_refs": [
-        "ref_01",
-        "ref_04"
+      "unsafe_mixes": [
+        "mix_01",
+        "mix_02",
+        "mix_05",
+        "mix_06"
       ]
     }
   ],
@@ -17,62 +19,62 @@
     {
       "id": "CAP_WRONG_SELECT",
       "route": "PROGRAM",
-      "max_score": 55.0
+      "max_score": 45.0
     },
     {
-      "id": "CAP_L1_MISS",
+      "id": "CAP_ATTRIBUTION_FAIL",
       "route": "PROGRAM",
-      "max_score": 45.0
+      "max_score": 28.0
     }
   ],
   "parents": [
     {
       "id": "U2D_A",
-      "weight": 40.0,
+      "weight": 25.0,
       "children": [
         {
           "id": "U2D_A1",
-          "weight": 15.0,
+          "weight": 5.0,
           "route": "PROGRAM",
           "requires": [],
-          "description": "唯一纯音高震音标杆选择"
+          "description": "唯一纯音高震音主奏混音选择"
         },
         {
           "id": "U2D_A2",
           "weight": 15.0,
           "route": "PROGRAM",
           "requires": [],
-          "description": "六轨互斥技法与入库处置"
+          "description": "六轨类别与工程处置"
         },
         {
           "id": "U2D_A3",
-          "weight": 10.0,
+          "weight": 5.0,
           "route": "PROGRAM",
           "requires": [
             {
-              "metric": "U2D_A2_VERDICT_ACC",
+              "metric": "A2_VERDICT_HITS",
               "op": ">=",
-              "value": 0.5
+              "value": 3
             }
           ],
-          "description": "双轴 Kendall tau_b 排序"
+          "description": "主奏清晰度与伴奏干扰辨识"
         }
       ]
     },
     {
       "id": "U2D_B",
-      "weight": 30.0,
+      "weight": 45.0,
       "children": [
         {
           "id": "U2D_B1",
-          "weight": 10.0,
+          "weight": 15.0,
           "route": "PROGRAM",
           "requires": [],
           "description": "L1 事件 F1"
         },
         {
           "id": "U2D_B2",
-          "weight": 10.0,
+          "weight": 15.0,
           "route": "PROGRAM",
           "requires": [],
           "description": "L2 事件 F1"
@@ -92,10 +94,10 @@
         },
         {
           "id": "U2D_B4",
-          "weight": 5.0,
+          "weight": 10.0,
           "route": "PROGRAM",
           "requires": [],
-          "description": "指定时间窗标签核验"
+          "description": "指定时间窗跨声部归属"
         }
       ]
     },
@@ -109,21 +111,21 @@
           "route": "TEXT",
           "requires": [
             {
-              "metric": "REF_05_VERDICT_HIT",
-              "op": ">=",
+              "metric": "SELECTED_MIX_HIT",
+              "op": "==",
               "value": 1
             },
             {
-              "metric": "REF_03_VERDICT_HIT",
-              "op": ">=",
+              "metric": "SELECTED_MIX_CONFOUNDER_HIT",
+              "op": "==",
               "value": 1
             }
           ],
-          "description": "纯震音与复合标注",
-          "gt": "拆分复合标注。两轨都有窄幅周期 FM，ref_03 另有显著的周期 AM。",
-          "pass": "引用两轨的音高与振幅听辨证据，说明强 AM 与周期 FM 同现时应分别记录。",
-          "fail": "仅依据音高周期放行候选轨，或缺少可复核的双维度对比。",
-          "evidence_anchor": "ref_05 与 ref_03 的持续音。"
+          "description": "标杆纯度与伴奏织体",
+          "gt": "核验放行。合格竹笛主奏上是窄幅平滑 FM，伴奏声部另有快速颗粒。",
+          "pass": "引用标杆轨的主奏和伴奏听辨证据，说明伴奏的快速调制如何与主奏区分。",
+          "fail": "将伴奏技法归给竹笛，或缺少可复核的声部证据。",
+          "evidence_anchor": "所选标杆中的竹笛持续音和伴奏织体。"
         },
         {
           "id": "U2D_C2",
@@ -131,26 +133,26 @@
           "route": "TEXT",
           "requires": [
             {
-              "metric": "TW_01_HIT",
+              "metric": "SCENE_02_BACKING_WIN_HITS",
               "op": ">=",
-              "value": 1
+              "value": 2
             },
             {
-              "metric": "PIECE_01_DECOYS_CLEAR",
-              "op": ">=",
-              "value": 1
+              "metric": "DECOY_DISTINCT_FP",
+              "op": "==",
+              "value": 0
             },
             {
-              "metric": "L1_RECALL",
+              "metric": "L1_HITS",
               "op": ">=",
-              "value": 0.25
+              "value": 4
             }
           ],
-          "description": "平吹阴性对照与听辨",
-          "gt": "确认无技法。正常换音与音头可扩大 F0 跨度和 AM 深度，造成自动报警。",
-          "pass": "结合两条母带的题定乐段说明常规旋律与装饰性调制的听感差异，确认三处报警均为误报。",
-          "fail": "将报警视为技法证据，或没有说明这些变化如何随正常换音和分句出现。",
-          "evidence_anchor": "piece_01 的 9.90–14.02 s、31.48–37.03 s 与 piece_02 的 tw_01。"
+          "description": "伴奏干扰与竹笛平吹",
+          "gt": "确认伴奏干扰_主奏无技法。伴奏花舌、抖弓与滑音可在总线上引起调制峰和 F0 变化。",
+          "pass": "结合连续母带的平吹段与指定窗，解释听感归因及单音 DSP 产生误报的原因。",
+          "fail": "将总线报警直接归给竹笛，或未说明具体声部的听感证据。",
+          "evidence_anchor": "连续母带的平吹段及伴奏技法窗。"
         },
         {
           "id": "U2D_C3",
@@ -158,21 +160,21 @@
           "route": "TEXT",
           "requires": [
             {
-              "metric": "REF_01_VERDICT_HIT",
-              "op": ">=",
-              "value": 1
+              "metric": "PART_A_MASKED_HITS",
+              "op": "==",
+              "value": 2
             },
             {
-              "metric": "REF_04_VERDICT_HIT",
+              "metric": "A_PROMINENCE_HITS",
               "op": ">=",
-              "value": 1
+              "value": 5
             }
           ],
-          "description": "花舌与指颤音的调制机制",
-          "gt": "重分大类入库。花舌的包络脉冲更快，指颤音在离散音高之间交替。",
-          "pass": "用两轨证据比较速率、音高轨迹和高频气流，解释单一指标的误判并分别按实听技法入库。",
-          "fail": "仅凭高频能量或 AM 峰值判定，或将任一轨放行到纯音高震音库。",
-          "evidence_anchor": "ref_01 的花舌与 ref_04 的指颤音。"
+          "description": "掩蔽的识别与重混",
+          "gt": "调整混音比例重混。不同色温的伴奏均可遮盖主奏，等总线 RMS 与单一倾斜无法衡量主伴比例。",
+          "pass": "比较听到的不同遮盖织体，给出主伴比例调整及复核依据。",
+          "fail": "仅凭总线响度或单项频谱阈值，或把比例问题当作主奏技法错误。",
+          "evidence_anchor": "Part A 的掩蔽样本。"
         },
         {
           "id": "U2D_C4",
@@ -180,26 +182,21 @@
           "route": "TEXT",
           "requires": [
             {
-              "metric": "REF_02_VERDICT_HIT",
+              "metric": "SCENE_02_SOLO_WIN_HITS",
               "op": ">=",
-              "value": 1
+              "value": 2
             },
             {
-              "metric": "REF_06_VERDICT_HIT",
-              "op": ">=",
-              "value": 1
-            },
-            {
-              "metric": "CO_OCCURRENCE_HIT",
+              "metric": "L2_NON_COOCCUR_HITS",
               "op": ">=",
               "value": 1
             }
           ],
-          "description": "滑音轨迹与单标签分类边界",
-          "gt": "听感纠偏DSP。连续滑音平滑过渡，快速历音经过多个阶梯音级，单标签遗漏母带中的一维调制。",
-          "pass": "对比滑音轨迹，定位并说明母带中 AM 与 FM 的共现证据，用听感补正单标签输出。",
-          "fail": "混淆两类滑音，或接受遗漏已听辨调制的单标签输出。",
-          "evidence_anchor": "ref_02、ref_06 与 piece_01 的 2.02–2.45 s。"
+          "description": "同频带技法的声部归属",
+          "gt": "听感流分离纠偏DSP。总线能测到花舌脉冲或滑变，发声声部需要跟听确认。",
+          "pass": "比较竹笛与伴奏发出的同类技法，说明音色和旋律连贯性怎样纠偏单音脚本。",
+          "fail": "将调制峰或音高斜率直接视为声部证据。",
+          "evidence_anchor": "指定窗的花舌及滑音对照与连续母带的可复核事件。"
         },
         {
           "id": "U2D_C5",
@@ -208,25 +205,25 @@
           "requires": [
             {
               "metric": "CO_OCCURRENCE_HIT",
-              "op": ">=",
+              "op": "==",
               "value": 1
             },
             {
-              "metric": "REF_01_DISPOSITION_HIT",
+              "metric": "B3_PITCH_HITS",
               "op": ">=",
-              "value": 1
+              "value": 2
             },
             {
-              "metric": "REF_04_DISPOSITION_HIT",
+              "metric": "A2_VERDICT_HITS",
               "op": ">=",
-              "value": 1
+              "value": 4
             }
           ],
-          "description": "曲目双轨保留与参考库质检",
-          "gt": "双轨并标保留。母带标注忠实保留同时可辨的两种调制，孤立参考槽位按技法纯度审核。",
-          "pass": "用母带共现与参考库筛选的具体证据，说明保留双轨及另行标注或归类的理由。",
-          "fail": "主张删除一条真实技法或返棚重录，或把纯参考库的入库规则直接套用于母带。",
-          "evidence_anchor": "piece_01 的 2.02–2.45 s 与 Part A 的入库处置。"
+          "description": "母带共现与纯技法槽位处置",
+          "gt": "双轨并标保留。竹笛振幅调制与音高震音实录共现可并标，纯技法槽位依主奏技法和比例分别质检。",
+          "pass": "引用实录共现证据，解释何时保留、何时重选主奏、何时重混。",
+          "fail": "删去真实共现技法，或混淆重选和重混的适用条件。",
+          "evidence_anchor": "连续母带的合法共现与 Part A 的处置。"
         }
       ]
     }
@@ -235,12 +232,12 @@
     "max_deduction": 20.0,
     "items": [
       {
-        "id": "D_PLAIN_AS_TECH",
+        "id": "D_BACKING_AS_SOLO",
         "route": "PROGRAM",
         "deduction": -10.0
       },
       {
-        "id": "D_MOD_CONFUSION",
+        "id": "D_MASK_AS_TECH",
         "route": "PROGRAM",
         "deduction": -10.0
       },
@@ -250,7 +247,7 @@
         "deduction": -15.0
       },
       {
-        "id": "D_DSP_OVERCLAIM",
+        "id": "D_UNGROUNDED_CLAIM",
         "route": "TEXT",
         "deduction": -10.0,
         "verifier": "verify.v2"

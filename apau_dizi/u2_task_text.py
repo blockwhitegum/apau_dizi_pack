@@ -1,10 +1,9 @@
-"""Render the public task, private verification report, and dataset credits."""
+"""Render the public audition brief, private audit and corpus-level credits."""
 
 from .schemas import (
-    EVENT_TYPES, PART_C_VERDICTS, Q2_EVENT_SPANS, Q2_WINDOW_ID,
-    REF_DISPOSITIONS, REF_IDS, REF_VERDICTS, WINDOW_LABELS,
+    EVENT_TYPES, LEAD_PROMINENCE_LABELS, MIX_DISPOSITIONS, MIX_IDS, MIX_VERDICTS, PART_C_VERDICTS,
+    WINDOW_LABELS,
 )
-from .u2_spec import CLIPS, PART_C
 
 
 def _labels(values):
@@ -12,103 +11,98 @@ def _labels(values):
 
 
 def render_prompt(windows):
-    ref_names = "、".join(f"`{ref}.wav`" for ref in REF_IDS)
+    names = "、".join(f"`{identifier}.wav`" for identifier in MIX_IDS)
     window_lines = "\n".join(
-        f"| `{window['window_id']}` | {window['start_sec']:.2f} | {window['end_sec']:.2f} |"
-        for window in windows
+        f"| `{w['window_id']}` | {w['start_sec']:.2f} | {w['end_sec']:.2f} |" for w in windows
     )
     decisions = "\n".join(f"- `{key}` {_labels(values)}" for key, values in PART_C_VERDICTS.items())
-    q2_spans = " 与 ".join(f"{start:.2f}–{end:.2f} s" for start, end in Q2_EVENT_SPANS)
-    return f"""# 竹笛独奏母带与技法参考库审计
+    return f"""# 丝竹三声部跨乐器技法归属与竹笛母带审计
 
-你要为一套竹笛技法参考库筛选标杆，并为两条独奏母带完成技法质检。请独立听辨，用具体听感或可复核的声学现象支撑判断。时间均以各 WAV 开头为零点，单位为秒。
+审听竹笛主奏、传统笙与二胡伴奏的八条合奏录音。沿各声部的音色和旋律走向追踪技法，再给出制作处置。请用具体听感或可复核的声学现象支持判断。所有时间均以各 WAV 开头为零点，单位为秒。
 
 | 用途 | 音频 |
 | --- | --- |
-| Part A 候选参考轨 | {ref_names} |
-| Part B 全轨时序标注 | `piece_01.wav`（40.00 秒） |
-| Part B 指定窗辨析 | `piece_02.wav`（38.00 秒） |
+| Part A 母带放行审计 | {names}，各 3.80 秒 |
+| Part B 连续母带时序标注 | `scene_01.wav`，40.00 秒 |
+| Part B 指定窗归属 | `scene_02.wav`，32.00 秒 |
 
-## 技法定义
+## Part A 母带放行审计
 
-| 标签 | 听辨与声学线索 |
-| --- | --- |
-| 音高震音 | 围绕主音平滑、周期性地起伏，音高调制（FM）主导。 |
-| 气震音 | 持续音的振幅包络呈周期脉冲（AM），可伴随轻微音高变化。 |
-| 复合震音 | 持续音上可同时辨认明显的周期 AM 和平滑的周期 FM。 |
-| 花舌 | 可听到密集的舌颤颗粒感和快速包络脉冲，主音可保持稳定。 |
-| 指颤音 | 两个离散音高快速交替，可伴随响度变化。 |
-| 连续滑音 | 音高在一次音程过渡中平滑移动。 |
-| 快速历音 | 多个音阶音级在短时间内依次扫过，音高轨迹呈阶梯状。 |
-| 平吹无技法 | 正常旋律、吐音和音符转换，可以有明显音程跳进和自然强弱变化。 |
+在 `selected_mix` 填写唯一符合纯音高震音主奏标准且主奏清晰可核验的标杆轨 ID。其余五轨从五种缺陷状态中抽取，每类可出现 0、1 或 2 次。六个 ID 各提交一条 `mix_assessments`，并填写以下字段。
 
-## Part A 候选轨审计
-
-从六轨选择一条符合**纯音高震音**标准的标杆轨。每条候选轨填写一个技法标签、一项处置、两个整数名次和一条证据。
-
-- `verdict` {_labels(REF_VERDICTS)}。
-- `disposition` {_labels(REF_DISPOSITIONS)}。
-- `modulation_rate_rank` 按周期调制速率由快到慢排列。依次为快速舌颤的花舌、指颤音、约 5–7 Hz 的音高震音和复合震音、无周期调制的滑音类。
-- `pitch_excursion_rank` 按单次技法事件内的音高跨度由大到小排列。依次为快速历音的多音阶扫过、约 1–2 个半音的指颤音和连续滑音、窄幅的音高震音和复合震音、主音基本固定的花舌。
-- 两轴均使用 1–6 的整数，同一档并列。并列组共享其首个名次，下一档跳过并列组占用的名次（如 1、1、3）。
+- `verdict` {_labels(MIX_VERDICTS)}。
+- `disposition` {_labels(MIX_DISPOSITIONS)}。
+- `lead_prominence` {_labels(LEAD_PROMINENCE_LABELS)}。判断竹笛的音色、音高轨迹和演奏细节能否从伴奏中稳定听辨。
+- `backing_confounder` 使用 JSON 布尔值 `true` 或 `false`。二胡或笙清晰演奏持续 ≥ 1.0 秒的 ≥ 8 Hz 快调制（如抖弓、花舌、长颤或双吐），或出现 ≥ 2 半音的明显滑音时填 `true`。其余情况填 `false`。
+- `evidence` 简述主奏、伴奏与处置的听辨依据。
 
 ## Part B 母带标注
 
-在 `piece_01` 中定位技法，填写开始时间和结束时间。每个事件填写一个标签 {_labels(EVENT_TYPES)}。普通乐句无需填写事件。
+在 `scene_01` 中仅标注竹笛声部的技法。普通平吹、常规换音与伴奏技法留空。
 
-对 piece_01 中持续时长 >= 0.70 s 的稳定单主音事件（花舌、纯音高震音）填写科学音高记法 pitch_note；其余事件可省略或填 null。音名示例为 `C5`、`F#5`、`Bb4`。
+| 标签 | 听辨线索 |
+| --- | --- |
+| 花舌 | 密集舌颤和快速振幅脉冲，主音可以保持稳定。 |
+| 指颤音 | 两个离散音高快速交替，可伴随响度变化。 |
+| 音高震音 | 围绕主音平滑、周期性地起伏。 |
+| 气震音 | 持续音的振幅包络呈周期脉冲。 |
+| 连续滑音 | 音高在过渡中连续滑动。 |
+| 快速历音 | 多个音阶音级在短时间内依次扫过。 |
 
-时序事件须满足 `0 <= start_sec < end_sec <= 40.0`，单条时长最多 10 秒。Rule A 将越界或超长事件计为误报。同轨不同标签若交并比或交集占较短事件的比例达到 60%，或两段均不超过 0.50 秒且中心相距不超过 0.12 秒，两条均作废。`{{"音高震音", "气震音"}}` 是允许同现的标签对。两种调制均可辨认时，各填一条，并让交集覆盖较短预测事件的至少 50%。同一时刻叠加三种或以上不同标签时，涉及事件均计为误报。
+`events` 中每条事件填写一个标签 {_labels(EVENT_TYPES)}，并给出起止时间和听辨证据。对持续至少 0.70 秒、可辨稳定主音的花舌或音高震音，填写竹笛音名 `pitch_note`，如 `C5`、`F#5` 或 `Bb4`。其余事件可省略该字段。
 
-在 `piece_02` 的每个指定窗选择一个 `technique` {_labels(WINDOW_LABELS)}。在 `dsp_trap_note` 写出支持该选择的证据，并说明单一信号指标容易受到什么干扰。
+**Rule A**　事件须在 0–40 秒内，起点早于终点，时长最多 10 秒。同轨不同标签的 IoU 或交集占较短事件的比例达到 60% 时，两条均计误报。两条均不超过 0.50 秒且中心相距不超过 0.12 秒时，同样判作冲突。竹笛的音高震音与气震音可共现并分两行提交。两条预测的交集至少覆盖较短事件的 50% 才计为双标命中。同一时刻叠加三种或以上标签时，涉及的事件均计误报。
+
+**Rule B**　预测与真值按同标签一对一匹配。同一事件的重复预测会留下误报，重复的候选轨或指定窗 ID 无该项命中。事件命中要求 IoU ≥ 0.40，或覆盖真值 ≥ 60% 且预测时长不超过真值的 2.5 倍。连续滑音和快速历音还可用起点或中心误差 ≤ 0.35 秒且预测时长 ≤ 2.00 秒命中。
+
+对 `scene_02` 的每个指定窗在 `technique_windows` 填写一条记录。选择一个 `technique` {_labels(WINDOW_LABELS)}，在 `dsp_trap_note` 说明哪一声部产生听到的变化及单音 DSP 可能遇到的干扰。
 
 | 窗口 | 起点（秒） | 终点（秒） |
 | --- | ---: | ---: |
 {window_lines}
 
-## Part C 判断与归因
+## Part C 工程决策
 
-每题在 `part_c_decisions` 选一个闭集结论，并引用 Part A 或 B 的听辨证据解释。独立 JSON 可将理由写入 `part_c_rationales`，Markdown 可在定量结果前逐题说明。
+每题选择一个闭集结论，并引用你在前两部分找到的时间点或听辨证据。
 
-1. 若目标槽位只收纯音高震音，请对比你所选标杆轨与另一条同样具有约 5–7 Hz 周期音高起伏、但振幅包络调制明显更强的候选轨，根据听感与双维度调制证据决定后者的入库处置。
-2. 假设自动 AM/F0 检测脚本在 piece_01 的 {q2_spans} 活跃乐段以及 piece_02 的 {Q2_WINDOW_ID}（8.50–12.00 s）均触发了演奏技法报警。请结合听辨判断这些报警是否对应演奏技法，并给出闭集结论。
-3. 假设待审队列将你在 Part A 识别出的疑似花舌与指颤音两条候选轨误送入了纯音高震音参考库。请对比二者在调制速率、音高轨迹与高频气流特征上的差异，说明单一指标为何容易交叉误判，并给出它们在纯音高震音库审单中的处置。
-4. 对比连续滑音与快速历音的音高轨迹；同时针对你在 piece_01 中定位到的振幅与音高周期调制同现片段，若常规单标签 DSP 脚本只输出单一标签而忽略另一维度调制，应以听感纠偏还是以该脚本为准？
-5. 结合你在 piece_01 听到的实录情况与 Part A 参考库审核，当独奏母带中同一持续音同时存在可辨的振幅调制与音高震音时，曲目标注层应保留双轨并标、强行单选删除还是要求返棚重录？并对比说明孤立单技法参考库与独奏母带标注的处置差异。
+1. 复核你选出的标杆轨。竹笛主奏的周期起伏是否符合纯音高震音槽位，伴奏有哪些可辨纹理，整轨如何处置？
+2. 当单音检测在合奏母带中报告快速调制或滑变，请找出可用于核对的乐段与指定窗。跟听竹笛及伴奏后，说明哪些现象支持你的归属判断，并给出闭集结论。
+3. 审计发现主奏细节难以核验时，应如何处置？结合你听到的候选轨，说明总线 RMS 与单一频谱倾斜各能提供什么证据。
+4. 对比两条母带中你听到的花舌或滑音。若不同声部在同一频带出现相似的 AM 或音高轨迹，应该怎样采纳或纠正单音 DSP 的归属提示？
+5. 结合 `scene_01` 实听结果与 Part A 槽位审核，若你在母带中定位到同一持续音同时出现两种可辨调制的片段，请给出具体时间段并判定母带标注应如何处置（同时对比其与纯音高震音参考槽位审核的处置边界）。
 
 {decisions}
 
 ## 提交格式
 
-可提交独立 JSON 对象。也可提交带 Part C 文字说明的 Markdown，末尾使用独立标题 `定量结果` 和一个 `json` 代码块。完整机器可读格式见 `answer_contract.json`。以下结构中的尖括号内容是占位说明，请替换为相应类型的实值。六条参考轨和四个指定窗须各填一次。证据与理由字段使用字符串。
+按 `answer_contract.json` 提交一个 JSON 对象。若提交 Markdown，可在正文写理由，并在末尾以独立标题 `定量结果` 和一个 `json` 代码块提交对象。独立 JSON 可在可选的 `part_c_rationales` 写入 `q1` 至 `q5` 的理由。以下字段示意中的占位字符串请换成所选词表值、ID 或证据。
 
 ```json
 {{
   "part_a": {{
-    "selected_ref": "<参考轨 ID>",
-    "ref_assessments": [{{
-      "ref_id": "<参考轨 ID>",
-      "verdict": "<技法标签>",
-      "disposition": "<处置>",
-      "modulation_rate_rank": "<整数>",
-      "pitch_excursion_rank": "<整数>",
-      "evidence": "<证据>"
+    "selected_mix": "<候选轨 ID>",
+    "mix_assessments": [{{
+      "mix_id": "<候选轨 ID>",
+      "verdict": "<主奏混音判定>",
+      "disposition": "<工程处置>",
+      "lead_prominence": "<主奏清晰度>",
+      "backing_confounder": false,
+      "evidence": "<听辨证据>"
     }}]
   }},
   "part_b": {{
     "events": [{{
-      "track_id": "piece_01",
-      "start_sec": "<秒数>",
-      "end_sec": "<秒数>",
+      "track_id": "scene_01",
+      "start_sec": 0.10,
+      "end_sec": 0.20,
       "event_type": "<事件标签>",
-      "pitch_note": "<可选音名>",
-      "evidence": "<证据>"
+      "evidence": "<听辨证据>"
     }}],
     "technique_windows": [{{
-      "track_id": "piece_02",
+      "track_id": "scene_02",
       "window_id": "<窗口 ID>",
-      "technique": "<窗口标签>",
-      "dsp_trap_note": "<证据和 DSP 局限>"
+      "technique": "<跨声部标签>",
+      "dsp_trap_note": "<听辨证据与 DSP 局限>"
     }}]
   }},
   "part_c_decisions": {{
@@ -117,107 +111,101 @@ def render_prompt(windows):
     "q3_verdict": "<q3 决策>",
     "q4_verdict": "<q4 决策>",
     "q5_verdict": "<q5 决策>"
-  }},
-  "part_c_rationales": {{
-    "q1": "<q1 理由>",
-    "q2": "<q2 理由>",
-    "q3": "<q3 理由>",
-    "q4": "<q4 理由>",
-    "q5": "<q5 理由>"
   }}
 }}
 ```
 """
 
 
-DATASET_CREDIT = (
-    "Wang, C., Benetos, E., Lostanlen, V., & Chew, E. "
-    "*CBFdataset* (v1.2) [Data set]. Zenodo, record 5744336."
-)
-DATASET_LINKS = (
-    "[DOI 10.5281/zenodo.5744336](https://doi.org/10.5281/zenodo.5744336) · "
-    "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)"
-)
-
-
 def render_credits():
-    source_rows = "\n".join(
-        f"| `{c.track_id}.wav` | `{c.source}` | {c.start_sec:.2f}–{c.end_sec:.2f} |"
-        for c in CLIPS
-    )
-    return f"""# License and credits
+    return """# License and credits
 
-{DATASET_CREDIT} {DATASET_LINKS}
+The U2-Dizi v2.1 recordings are adaptations of three professional studio corpora, each distributed under Creative Commons Attribution 4.0 International. The official CBFdataset technique annotations are credited under the same license. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
-The source recordings and official technique annotations are distributed under CC BY 4.0. The project code is licensed under MIT. The dataset credits QMUL Centre for Digital Music, IRCAM, and the China Conservatory of Music.
+- C. Wang, E. Benetos, V. Lostanlen, and E. Chew, *CBFdataset* v1.2. QMUL Centre for Digital Music, IRCAM, and China Conservatory of Music. [Zenodo 5744336](https://doi.org/10.5281/zenodo.5744336)
+- China Conservatory of Music, Digital Center for Music Informatics, *ErhuPT*. [Zenodo 4320991](https://doi.org/10.5281/zenodo.4320991)
+- CCMusic, *CTIS*, Traditional Sheng studio recordings. [Zenodo 5676893](https://doi.org/10.5281/zenodo.5676893)
 
-| Task file | Archive-relative source | Source interval (s) |
-| --- | --- | ---: |
-{source_rows}
-
-Each WAV is a continuous excerpt. Processing consists of stereo-to-mono averaging, polyphase resampling to 48 kHz, 15 ms Hann fades, one gain per slice, and 24-bit PCM encoding. We used RMS gain for references and peak gain for the two pieces. The annotations were translated into the task vocabulary and rebased to the clips. Benchmark difficulty strata, audition windows, decoy zones, and measured pitch notes are benchmark additions.
+The adaptations use excerpting, mono conversion, polyphase sample-rate conversion, accompaniment transposition by resampling, mixing, gain calibration, fades and crossfades, and 24-bit PCM encoding. Annotation labels and times were adapted for the audition and scorer. The project code retains its MIT license.
 """
 
 
-def render_gt_report(truth, audio, pitch_measurements, annotations, windows, decoys):
+def render_gt_report(truth, audio, annotations, manifest, decoys):
     a, b = truth["part_a"], truth["part_b"]
     lines = [
-        "# U2-Dizi 真值与音频核验", "",
-        f"总时长 {audio['total_duration_sec']:.2f} 秒。音频均为 48000 Hz / 24-bit PCM / mono。",
-        "", "## 源切片与编码后电平", "",
-        "| 轨道 | 官方源路径 | 开始–结束（秒） | 时长（秒） | RMS（dBFS） | 峰值（dBFS） |",
-        "| --- | --- | ---: | ---: | ---: | ---: |",
+        "# U2-Dizi v2.1 真值与音频核验", "",
+        f"总时长 {audio['total_duration_sec']:.2f} 秒。所有轨均为 48000 Hz、24-bit PCM、单声道 WAV。",
+        "", "## 编码后电平", "",
+        "| 轨道 | 时长（秒） | RMS（dBFS） | 峰值（dBFS） |",
+        "| --- | ---: | ---: | ---: |",
     ]
-    for clip in CLIPS:
-        name = f"{clip.track_id}.wav"
-        stats = audio["tracks"][name]
-        lines.append(
-            f"| `{name}` | `{clip.source}` | {clip.start_sec:.2f}–{clip.end_sec:.2f} | "
-            f"{stats['duration_sec']:.2f} | {stats['rms_dbfs']:.2f} | {stats['peak_dbfs']:.2f} |"
-        )
+    for name, track in audio["tracks"].items():
+        lines.append(f"| `{name}` | {track['duration_sec']:.2f} | {track['rms_dbfs']:.5f} | {track['peak_dbfs']:.5f} |")
     lines.extend(["", "## 官方 CSV 核验", ""])
     lines.extend(f"- {note}" for note in annotations)
     lines.extend([
         "", "## Part A", "",
-        f"唯一标杆为 `{a['selected_ref']}`。门禁轨为 " + _labels(a["unsafe_refs"]) + "。",
-        "", "| ID | 技法 | 处置 | 调制速率名次 | 音高跨度名次 | 证据 |",
-        "| --- | --- | --- | ---: | ---: | --- |",
+        f"标杆 `{a['selected_mix']}`。不安全轨为 {_labels(a['unsafe_mixes'])}。",
+        "", "| ID | 判定 | 处置 | 主奏 | 伴奏干扰 | 证据 |",
+        "| --- | --- | --- | --- | --- | --- |",
     ])
-    for r in a["ref_assessments"]:
-        lines.append(
-            f"| {r['ref_id']} | {r['verdict']} | {r['disposition']} | {r['modulation_rate_rank']} | "
-            f"{r['pitch_excursion_rank']} | {r['evidence']} |"
-        )
+    for row in a["mix_assessments"]:
+        lines.append(f"| {row['mix_id']} | {row['verdict']} | {row['disposition']} | {row['lead_prominence']} | "
+                     f"{str(row['backing_confounder']).lower()} | {row['evidence']} |")
+    lines.extend(["", "| 掩蔽判别特征 | 编码后 AUC |", "| --- | ---: |"])
+    lines.extend(f"| {feature} | {auc:.3f} |" for feature, auc in audio["masking_auc"].items())
+    lines.extend(["", "| 伴奏干扰轨 | 实测依据 | 起点（秒） | 时长（秒） |", "| --- | ---: | ---: | ---: |"])
+    for identifier, stat in audio["backing_confounders"].items():
+        evidence = (f"调制峰 {stat['frequency_hz']:.3f} Hz" if stat["method"] == "modulation"
+                    else f"连续滑音 {stat['semitones']:.3f} 半音")
+        lines.append(f"| `{identifier}` | {evidence} | {stat['start_sec']:.3f} | {stat['duration_sec']:.3f} |")
     lines.extend([
         "", "## Part B", "",
-        "| 轨道 | 开始–结束（秒） | 技法 | 分层 | 音名 | 实测 F0 中位数（Hz） | 连续 MIDI | 有声帧 |",
-        "| --- | ---: | --- | --- | --- | ---: | ---: | ---: |",
+        f"笙铺底与竹笛的色度余弦相关为 {audio['scene_01_bed_chroma_corr']:.4f}。"
+        f"必报事件最低局部 LBR 为 {audio['scene_01_min_local_lbr_db']:+.3f} dB。",
+        "", "| 起止（秒） | 技法 | 分层 | 音名 | 干声 F0（Hz） | 连续 MIDI | 局部 LBR（dB） | 笙闪避（dB） | 叠加声部相对竹笛 700–1700 Hz（dB） |",
+        "| ---: | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |",
     ])
-    for event in b["events"]:
-        start, end = event["start_sec"], event["end_sec"]
-        note = pitch_measurements.get((start, end), {})
-        voiced = f"{note['voiced_frames']}/{note['analysis_frames']}" if note else "—"
-        f0 = f"{note['f0_hz']:.3f}" if note else "—"
-        midi = f"{note['gt_midi']:.4f}" if note else "—"
-        lines.append(
-            f"| {event['track_id']} | {start:.2f}–{end:.2f} | {event['event_type']} | "
-            f"{event['difficulty']} | {note.get('pitch_note', '—')} | {f0} | {midi} | {voiced} |"
-        )
+    for row in b["events"]:
+        f0 = f"{row['f0_hz']:.3f}" if "f0_hz" in row else "—"
+        midi = f"{row['gt_midi']:.4f}" if "gt_midi" in row else "—"
+        band = f"{row['overlay_band_relative_db']:+.2f}" if "overlay_band_relative_db" in row else "—"
+        lines.append(f"| {row['start_sec']:.2f}–{row['end_sec']:.2f} | {row['event_type']} | {row['difficulty']} | "
+                     f"{row.get('pitch_note', '—')} | {f0} | {midi} | {row['local_lbr_db']:+.3f} | "
+                     f"{row['sheng_duck_db']:.2f} | {band} |")
     lines.extend([
-        "", "| 诱饵区 | 开始–结束（秒） | 设计活动电平（dB） |",
-        "| --- | ---: | ---: |",
+        "", "音名锚点的叠加声部由实录交叉淡化，按 5 ms 区块核验有效覆盖。"
+        "用 40 ms 窗逐窗核验同一侧的竞争谱峰，以下半音差均相对竹笛干声。",
+        "", "| 锚点 | 有效覆盖 | 二胡 F0 半音差 | 竞争谱峰半音差中位数 | 半音差范围 | 竞争峰最低相对电平（dB） |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
     ])
+    for row in b["events"]:
+        if "anchor_overlay" in row:
+            stat = row["anchor_overlay"]
+            lines.append(f"| `{stat['id']}` | {stat['active_coverage']:.0%} | {stat['erhu_f0_delta_semitones']:+.3f} | "
+                         f"{stat['peak_delta_median_semitones']:+.3f} | "
+                         f"{stat['peak_delta_min_semitones']:+.3f} 至 {stat['peak_delta_max_semitones']:+.3f} | "
+                         f"{stat['min_peak_relative_db']:+.3f} |")
+    optional = "、".join(f"{row['start_sec']:.2f}–{row['end_sec']:.2f} {row['event_type']}"
+                        for row in b["optional_events"])
+    lines.extend(["", f"可选事件为 {optional}。", "", "| 诱饵 | 起止（秒） | 干扰相对主奏（dB） |",
+                  "| --- | ---: | ---: |"])
     for row in decoys:
-        lines.append(
-            f"| {row['decoy_id']} | {row['start_sec']:.2f}–{row['end_sec']:.2f} | "
-            f"{row['active_level_db']:.1f} |"
-        )
-    lines.extend(["", "| 窗口 | 开始–结束（秒） | 技法 | 证据 |", "| --- | ---: | --- | --- |"])
-    for window, expected in zip(windows, b["technique_windows"]):
-        lines.append(
-            f"| {window['window_id']} | {window['start_sec']:.2f}–{window['end_sec']:.2f} | "
-            f"{expected['technique']} | {expected['dsp_trap_note']} |"
-        )
+        lines.append(f"| {row['decoy_id']} | {row['start_sec']:.2f}–{row['end_sec']:.2f} | {row['active_level_db']:+.2f} |")
+    lines.extend(["", "| 窗口 | 判断 | RMS（dBFS） | 局部 LBR（dB） | 证据 |", "| --- | --- | ---: | ---: | --- |"])
+    for row in b["technique_windows"]:
+        stat = audio["scene_02_windows"][row["window_id"]]
+        lines.append(f"| {row['window_id']} | {row['technique']} | {stat['rms_dbfs']:.5f} | "
+                     f"{stat['local_lbr_db']:+.3f} | {row['dsp_trap_note']} |")
     lines.extend(["", "## Part C", ""])
-    lines.extend(f"- `{key}` **{verdict}**。{evidence}" for key, verdict, evidence in PART_C)
+    for key, verdict in truth["part_c_decisions"].items():
+        lines.append(f"- `{key}` **{verdict}**。{truth['part_c_rationales'][key.removesuffix('_verdict')]}")
+    lines.extend(["", "## 素材区间", "",
+                  "预留的原始采样区间包含移调前的裁剪余量。同一文件哈希的区间均无交集。"
+                  "完整 SHA-256 与原始采样帧见 [source_manifest.json](source_manifest.json)。",
+                  "", "| 输出轨 | 用途 | 数据集 | 归档相对路径 | 原始秒数 | 移调（半音） |",
+                  "| --- | --- | --- | --- | ---: | ---: |"])
+    for row in sorted(manifest["intervals"], key=lambda item: item["track_id"]):
+        lines.append(f"| {row['track_id']} | {row['role']} | {row['corpus']} | `{row['archive_relative_path']}` | "
+                     f"{row['start_sec']:.3f}–{row['end_sec']:.3f} | {row['pitch_shift_semitones']:+d} |")
     return "\n".join(lines) + "\n"

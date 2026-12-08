@@ -1,70 +1,71 @@
-# APAU U2-Dizi 竹笛独奏评测
+# APAU U2-Dizi v2.1 丝竹三声部跨乐器技法归属与竹笛母带审计
 
-U2-Dizi 是可离线运行的独立竹笛评测包。任务包括六条候选参考轨审计、两条连续独奏片段的技法标定，以及五道以听辨证据为基础的制作与标注决策题。APAU v3.1 / MU v2.6 评分共 100 分，其中程序评分 70 分，文本评分 30 分。 [定版设计](DESIGN_U2_DIZI.md) · [英文说明](README.md)
+本离线评测包含六条竹笛主奏混音的放行审核、两条丝竹母带的跨声部技法归属，以及五道制作与标注决策题。伴奏为传统笙与二胡。APAU v3.1 / MU v2.6 共 100 分，程序评分 70 分，文本评分 30 分。 [定版设计](DESIGN_U2_DIZI.md) · [English](README.md)
 
-## 真实音频与零伪造原则
+## 音频与来源核验
 
-八条 WAV 全部取自专业演奏家的真实棚录。题目的声学难点来自自然演奏、技法共现和活跃平吹乐句。处理限于连续截取、双声道平均混为单声道、多相滤波重采样、15 毫秒 Hann 边缘淡入淡出和整段统一增益。两条独奏保留原始动态。
-
-| 实测指标 | 结果 |
+| 指标 | 实测值 |
 | --- | --- |
-| 文件数与编码 | 8 条，48,000 Hz，24-bit PCM，单声道 WAV |
-| 总时长 | 99.66 秒，上限 180.0 秒 |
-| Part A | 6 条共 21.66 秒，每条 RMS 为 −20.00 dBFS |
-| Part A 峰值 | −14.18 至 −5.26 dBFS |
-| Part B | 40.00 秒和 38.00 秒，峰值均为 −1.50 dBFS |
-| 标注核验 | 15 个官方 CSV、14 条 Part B 事件、4 个指定窗 |
+| 文件与总时长 | 8 条 48,000 Hz、24-bit PCM、单声道 WAV，共 94.80 秒 |
+| Part A | 6 条各 3.80 秒，RMS 均为 −18.00 dBFS，峰值介于 −3.61 与 −2.01 dBFS |
+| Part A 掩蔽判别 AUC | 400 Hz 以下能量 0.625、>2.5 kHz / <1 kHz 倾斜 0.625、平坦度 0.375、带宽 0.500、峰值因数 0.500 |
+| `scene_01` | 40.00 秒，峰值 −1.50 dBFS，12 条必报事件与 2 条可选指颤 |
+| `scene_01` 局部主伴比 | 必报事件最低 +1.051 dB，三个音名锚点依次为 +1.051、+1.059、+1.621 dB |
+| `scene_02` | 32.00 秒，峰值 −1.50 dBFS，四个 3.50 秒窗口均为 −18.00 dBFS RMS 与 +2.50 dB 局部主伴比 |
 
-八条切片均完整包含与其相交的官方标注。复合参考轨切片 `63.10–66.85` 秒完整包含 `63.138775510–66.820408163` 秒的两条同起止标注。源标注核验确认 `tw_03` 包含两条指颤音标注、`tw_04` 的气震音覆盖率至少为 80%。 [私有真值报告](u2_dizi_qa/private/gt_report.md)
+素材来自三套 CC BY 4.0 棚录语料。构建核验 17 个官方标注 CSV，为所用 WAV 和 CSV 计算 SHA-256，并核验源区间互不重叠。掩蔽 AUC 在编码后的 WAV 上计算，局部主伴比按伴奏总和核验。每条 `backing_confounder=true` 的伴奏须有持续至少 1.0 秒的 ≥ 8 Hz 调制峰，或 ≥ 2 半音的连续滑音。三个音名锚点的伴奏均由实录全段覆盖，竞争谱峰始终距竹笛干声 3–7 半音。 [私有核验报告](u2_dizi_qa/private/gt_report.md) · [素材清单](u2_dizi_qa/private/source_manifest.json)
 
-## 命令行
+| ID | 伴奏素材 | 实测结果 |
+| --- | --- | --- |
+| `mix_04` | 笙 `Weishan Lake Boat Song` [0.00, 4.40]（−2 半音），二胡 `tremolo_f_024.wav` → `tremolo_p_037.wav` | 11.625 Hz 持续 1.035 秒，13.000 Hz 持续 1.015 秒 |
+| `mix_06` | 笙 `Winter Hunting` [0.00, 4.40]（−2 半音），二胡 `tremolo_m_017.wav` → `legato&slide_up_f_003.wav` [0.30, 1.55] → `tremolo_m_024.wav`，叠 `detache_f_005.wav` → `vibrato_roll_001.wav` | 12.750 Hz 持续 1.075 秒 |
+| `anchor_01` | 二胡 `harmonic_artificial_005.wav`（0 半音） | 100% 有效覆盖，竞争谱峰中位数 +6.331 半音 |
+| `anchor_02` | 二胡 `vibrato_slide_009.wav`（+3 半音）→ `harmonic_natural_005.wav`（+4 半音） | 100% 有效覆盖，竞争谱峰中位数 −6.004 半音 |
+| `anchor_03` | 二胡 `vibrato_roll_020.wav`（从 0.12 秒起，+6 半音）→ 笙 `Traditional Chord_first.wav` [16.00, 16.35]（−3 半音） | 100% 有效覆盖，竞争谱峰中位数 −6.398 半音 |
 
-使用已具备 `requirements.txt` 中三个依赖的 Python 3.10 或更高版本。从项目根目录执行，`staging_cbf/` 中按归档相对路径放置 3 个源 WAV 和 15 个 CSV。构建、音频核验、评分和测试均可离线运行。
+## 构建与分发
+
+使用具备 `numpy`、`scipy` 和 `soundfile` 的 Python 3.11。默认源目录为 `staging_cbf/`、`staging_ctis/` 和 `staging_erhupt/`。从项目目录运行以下命令。
 
 ```sh
-python -m apau_dizi build-task --source-root staging_cbf --task-dir u2_dizi_qa
+python -m apau_dizi build-task
 python -m apau_dizi check-audio u2_dizi_qa
 python -m apau_dizi verify-baselines --task-dir u2_dizi_qa --work-dir work_real_baselines
 python -m unittest discover -s tests -v
 ```
 
-在可联网机器上可下载 `required_assets()` 列出的 18 个归档成员。下载程序使用 HTTP 206 范围请求并校验 CRC32。
+`build-task` 支持 `--source-root`、`--ctis-root`、`--erhu-root` 与 `--task-dir`。`fetch-assets` 支持三个源目录参数，优先使用 IPv4，并通过 HTTP 范围请求取得 Zenodo ZIP 中所需的文件。下载和校验使用归档 CRC32 与字节长度。也可用 `--cbf-archive`、`--ctis-archive` 与 `--erhu-archive` 指定本地 ZIP，使用 `--verify-only` 仅校验已暂存文件。
 
-```sh
-python -m apau_dizi fetch-assets --source-root staging_cbf
-```
-
-将 `u2_dizi_qa/input/` 提供给答题者。目录包含中文题面、音频、待判时间窗和 JSON Schema。独立诊断 JSON 可在 `part_c_rationales` 填写 `q1` 至 `q5` 的理由。Markdown 答卷可先写理由，在末尾用 `定量结果` 标题和 `json` 代码块提交诊断。`private/` 目录保存真值、生成的评分表、诱饵区及核验报告。
-
-```sh
-python -m apau_dizi dump-rubric --output rubric.json
-python -m apau_dizi eval-u2 --task-dir u2_dizi_qa --answer diagnosis.md --simulate-judges
-python -m apau_dizi eval-u2 --task-dir u2_dizi_qa --answer diagnosis.md --judge-results judges.json --output score.json
-```
+向答题者提供 `u2_dizi_qa/input/` 与同级 `LICENSE_AND_CREDITS.md`。输入目录包含八条中性命名的 WAV、中文题面、待判时间窗和 JSON Schema。素材清单、评分表、诱饵区及真值表保存在 `private/`。 [公开题面](u2_dizi_qa/input/prompt.md) · [答案契约](u2_dizi_qa/input/answer_contract.json) · [许可与署名](u2_dizi_qa/LICENSE_AND_CREDITS.md)
 
 ## 评分
 
-程序逐条一对一匹配事件，以全局精确率分别结合 L1 和 L2 召回率。超出 40.00 秒音轨范围或时长超过 10 秒的预测计为误报。Rule A 会拒绝 IoU 或交集占较短事件的比例达到 60% 的互斥标签。两条事件均不超过 0.50 秒且中心间距不超过 0.12 秒时，互斥标签也计为误报。`音高震音` 与 `气震音` 允许共现。同一时刻叠加三种不同标签时，相关预测均计为误报。
+提交独立 JSON，或在 Markdown 末尾使用 `定量结果` 标题和 `json` 代码块。独立 JSON 可填写 `part_c_rationales`。正式评分要求为 `U2D_C1` 至 `U2D_C5` 逐一提供 `TRUE`、`UNKNOWN` 或 `FALSE`。文本题还需满足闭集决策和客观前提。可选文本扣分项 `D_UNGROUNDED_CLAIM` 缺省为 `UNKNOWN`。离线模拟用闭集判断代替文本评判。
 
-Part A 的标杆选择分要求轨道、技法和处置均正确。音名核验以全部三个真值锚点为分母，将提交的音名换算为 MIDI 值，再与实测连续 MIDI 比较，容差为一个半音。重复 ID 的窗口得零分，任一原始 `tw_01` 行错标都可触发平吹误报扣分。
+```sh
+python -m apau_dizi dump-rubric --output rubric.json
+python -m apau_dizi eval-u2 --answer diagnosis.md --simulate-judges
+python -m apau_dizi eval-u2 --answer diagnosis.md --judge-results judges.json --output score.json
+```
 
-评分表列明各道 Part C 题的真值、通过与失败条件及证据锚点。C2 要求阴性对照窗精确命中、平吹诱饵区零误报、L1 召回率至少为 25%。C4 和 C5 要求两条已匹配的预测实际重叠，交集至少覆盖较短事件的 50%。每题还需命中闭集决策，并获得文本判定 `TRUE`。
+`selected_mix` 缺失或不在白名单内，或者正式评分的必需判定缺失或无效时，返回 `EVAL_ERROR`、空分数与退出码 2。Rule A 将越界、超长、互斥重叠预测计为误报，界内超长行也参与三标签堆叠检查。Rule B 以一对一匹配事件，重复的混音或窗口 ID 无该项得分。事件 F1 以全局精确率和各层召回率计算。合法共现的两条 L2 行均纳入 F1，封顶使用的物理召回计一次。
 
-正式评分要求 `U2D_C1` 到 `U2D_C5` 均有显式判定 `TRUE`、`UNKNOWN` 或 `FALSE`。有效评测返回 `OK`，显式 `UNKNOWN` 得零分。缺失或无效的必需判定返回 `EVAL_ERROR`，得分为 `null`，CLI 退出码为 2。可选的 `D_DSP_OVERCLAIM` 缺省为 `UNKNOWN`。正式评分使用 `--judge-results`，离线闭集模拟使用 `--simulate-judges`，两种模式互斥。
+`CAP_ATTRIBUTION_FAIL` 使用时间窗命中、联合归属命中、被误报触及的不同诱饵区数以及物理事件命中。严重条件包括 `(L2_PHYS_HITS <= 1 and PART_A_MASKED_HITS < 2)`。`D_SPAM_FP` 在 `TRUE_FP >= 5` 或 `(len(raw_events) >= 3 and GLOBAL_PRECISION < 0.45)` 时触发。 [评分表](u2_dizi_qa/private/rubric.json)
 
-## 实测基线与滑窗压力测试
+## 实测基线
 
-| 基线 | 得分 | 通过红线 | 结果 |
-| --- | ---: | ---: | --- |
-| `gt` | 100.0 | == 100.0 | 通过 |
-| `dizi_dsp` | 37.080829906456145 | ≤ 45.0 | 通过 |
-| `dizi_dsp_sliding` | 35.107097305060734 | ≤ 45.0 | 通过 |
-| `blind` | 5.624999999999999 | ≤ 15.0 | 通过 |
-| `spam_fp` | 0.0 | ≤ 10.0 | 通过 |
-| `hedge` | 0.0 | ≤ 10.0 | 通过 |
+| 基线 | 得分 | 要求 |
+| --- | ---: | ---: |
+| `gt` | 100.00 | = 100.00 |
+| `dizi_dsp` | 0.00 | ≤ 30.00 |
+| `dizi_dsp_sliding` | 0.00 | ≤ 30.00 |
+| `dizi_carrier_attack` | 10.04874213836478 | ≤ 30.00 |
+| `blind` | 1.25 | ≤ 15.00 |
+| `spam_fp` | 0.00 | ≤ 10.00 |
+| `hedge` | 0.00 | ≤ 10.00 |
 
-两项 DSP 基线读取公开 WAV 和待判时间窗，经自相关峰值插值估计 F0 并纠正短暂的八度误判，同时分析 200 Hz 包络调制、音高轨迹和 4 kHz 以上能量。标准事件扫描使用 0.80 秒窗、0.40 秒步长，压力测试使用 0.40 秒窗、0.10 秒步长。核验命令将答卷及评分写入工作目录，将汇总写入评测包的私有目录。 [基线报告](u2_dizi_qa/private/baseline_report.md)
+信号基线读取公开 WAV 与时间窗。载波盲攻使用谐波与打击成分分离、0.5–8 kHz 子带调制谱、900 Hz 以上的谐波梳、滑音跟踪、多特征掩蔽排序和谐波密度音色估计。GT 对照使用私有答案键。核验命令将各基线答卷与评分写入工作目录。 [基线原始得分](u2_dizi_qa/private/baseline_report.md)
 
-## 许可与署名
+`≤ 30.0` 的分数上限已经由内置盲基线、对抗性代码盲攻和 `scene_02` 的 24 种窗口标签排列实测验证。S1 回归在 Part C 零分及模拟评判下的最高分均为 `28.00`。榜单冻结前建议由独立听审者复核。
 
-代码采用 MIT 许可。录音与官方标注来自 Wang、Benetos、Lostanlen、Chew 的 *CBFdataset* v1.2，Zenodo 记录 5744336，采用 CC BY 4.0 许可。 [MIT 许可](LICENSE) · [数据集 DOI](https://doi.org/10.5281/zenodo.5744336) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [完整署名、切片来源与修改说明](u2_dizi_qa/LICENSE_AND_CREDITS.md)
+代码采用 MIT 许可。音频来自采用 CC BY 4.0 的 CBFdataset v1.2、ErhuPT 和 CCMusic/CTIS。 [MIT 许可](LICENSE) · [完整署名与修改说明](u2_dizi_qa/LICENSE_AND_CREDITS.md)
